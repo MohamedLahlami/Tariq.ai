@@ -1,0 +1,230 @@
+<!DOCTYPE html>
+<html lang="fr">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Tariq.ai - POC Dashboard</title>
+    <link rel="stylesheet" href="./styles.css" />
+  </head>
+  <body>
+    <div class="background-orb background-orb-one"></div>
+    <div class="background-orb background-orb-two"></div>
+
+    <header class="hero">
+      <div class="brand-row">
+        <span class="brand-mark">Tariq.ai</span>
+        <span class="brand-pill">POC academique</span>
+      </div>
+
+      <div class="hero-copy">
+        <p class="eyebrow">Tour de controle du fret marocain</p>
+        <h1>Un dashboard assiste pour qualifier une demande et exploiter un retour compatible.</h1>
+        <p class="hero-text">
+          Ce prototype montre la logique produit retenue pour le projet :
+          formulaire chargeur, suggestions de transporteurs, fourchette de prix,
+          estimation carbone et lecture d'une preuve de livraison.
+        </p>
+      </div>
+
+      <div class="hero-metrics">
+        <article class="metric-card">
+          <span class="metric-label">Corridor pilote</span>
+          <strong class="metric-value">Casablanca <-> Agadir</strong>
+        </article>
+        <article class="metric-card">
+          <span class="metric-label">Positionnement</span>
+          <strong class="metric-value">Plateforme SaaS</strong>
+        </article>
+        <article class="metric-card">
+          <span class="metric-label">Methode IA</span>
+          <strong class="metric-value">Wrap + logique metier</strong>
+        </article>
+      </div>
+    </header>
+
+    <main class="layout">
+      <section class="panel panel-form">
+        <div class="panel-heading">
+          <p class="panel-kicker">01</p>
+          <h2>Demande de transport</h2>
+        </div>
+
+        <form id="shipment-form" class="form-grid">
+          <label>
+            Origine
+            <select id="origin" name="origin">
+              <option value="Casablanca">Casablanca</option>
+              <option value="Agadir">Agadir</option>
+              <option value="Marrakech">Marrakech</option>
+              <option value="Kenitra">Kenitra</option>
+              <option value="Tanger">Tanger</option>
+              <option value="Fes">Fes</option>
+            </select>
+          </label>
+
+          <label>
+            Destination
+            <select id="destination" name="destination">
+              <option value="Agadir">Agadir</option>
+              <option value="Casablanca">Casablanca</option>
+              <option value="Marrakech">Marrakech</option>
+              <option value="Kenitra">Kenitra</option>
+              <option value="Tanger">Tanger</option>
+              <option value="Fes">Fes</option>
+            </select>
+          </label>
+
+          <label>
+            Type de vehicule
+            <select id="vehicleType" name="vehicleType">
+              <option value="bache">Semi-remorque bachee</option>
+              <option value="frigorifique">Frigorifique</option>
+              <option value="plateau">Plateau</option>
+              <option value="fourgon">Fourgon</option>
+            </select>
+          </label>
+
+          <label>
+            Tonnage (t)
+            <input id="tonnage" name="tonnage" type="number" min="1" step="0.5" />
+          </label>
+
+          <label>
+            Date souhaitee
+            <input id="shipmentDate" name="shipmentDate" type="date" />
+          </label>
+
+          <label>
+            Niveau d'urgence
+            <select id="urgency" name="urgency">
+              <option value="normal">Normal</option>
+              <option value="urgent">Urgent</option>
+              <option value="critique">Critique</option>
+            </select>
+          </label>
+
+          <label class="full-width">
+            Description marchandise
+            <textarea
+              id="cargoDescription"
+              name="cargoDescription"
+              rows="4"
+              placeholder="Ex. 12 palettes de produits agroalimentaires conditionnes"
+            ></textarea>
+          </label>
+
+          <div class="actions full-width">
+            <button class="primary-button" type="submit">Analyser la demande</button>
+            <button class="secondary-button" id="sample-request" type="button">
+              Charger un exemple
+            </button>
+          </div>
+        </form>
+      </section>
+
+      <section class="panel panel-intelligence">
+        <div class="panel-heading">
+          <p class="panel-kicker">02</p>
+          <h2>Moteur de matching</h2>
+        </div>
+
+        <div id="route-summary" class="route-summary"></div>
+
+        <div class="insight-grid">
+          <article class="insight-card">
+            <span class="insight-label">Fourchette tarifaire</span>
+            <strong id="price-range" class="insight-value">-</strong>
+            <p id="price-note" class="insight-note"></p>
+          </article>
+          <article class="insight-card">
+            <span class="insight-label">Gain carbone potentiel</span>
+            <strong id="carbon-saving" class="insight-value">-</strong>
+            <p id="carbon-note" class="insight-note"></p>
+          </article>
+          <article class="insight-card">
+            <span class="insight-label">Meilleur score</span>
+            <strong id="top-score" class="insight-value">-</strong>
+            <p id="top-score-note" class="insight-note"></p>
+          </article>
+        </div>
+
+        <div class="decision-log">
+          <h3>Journal de decision</h3>
+          <ul id="decision-log"></ul>
+        </div>
+
+        <div>
+          <h3>Top suggestions</h3>
+          <div id="match-list" class="match-list"></div>
+        </div>
+      </section>
+
+      <section class="panel panel-ops">
+        <div class="panel-heading">
+          <p class="panel-kicker">03</p>
+          <h2>Preuve de livraison</h2>
+        </div>
+
+        <label class="full-width upload-field">
+          Fichier de demonstration
+          <input id="pod-file" type="file" accept="image/*,.pdf" />
+        </label>
+
+        <div id="pod-preview" class="pod-preview">
+          Aucun fichier image charge. Le POC accepte aussi un texte OCR brut.
+        </div>
+
+        <label class="full-width">
+          Texte OCR brut
+          <textarea
+            id="ocr-text"
+            rows="8"
+            placeholder="Collez ici un texte OCR extrait d'un bon de livraison"
+          ></textarea>
+        </label>
+
+        <div class="actions">
+          <button class="primary-button" id="parse-pod" type="button">
+            Extraire les champs
+          </button>
+          <button class="secondary-button" id="sample-pod" type="button">
+            Utiliser un exemple
+          </button>
+        </div>
+
+        <dl id="pod-fields" class="pod-fields"></dl>
+      </section>
+    </main>
+
+    <section class="panel lower-panel">
+      <div class="panel-heading">
+        <p class="panel-kicker">04</p>
+        <h2>KPI et flotte de demonstration</h2>
+      </div>
+
+      <div id="kpi-strip" class="kpi-strip"></div>
+
+      <div class="table-shell">
+        <table>
+          <thead>
+            <tr>
+              <th>Transporteur</th>
+              <th>Ville actuelle</th>
+              <th>Vehicule</th>
+              <th>Capacite</th>
+              <th>Fiabilite</th>
+              <th>Avantage retour</th>
+            </tr>
+          </thead>
+          <tbody id="carrier-table-body"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <footer class="footer-note">
+      Prototype local sans backend. Les prix, scores et gains carbone sont des estimations pedagogiques.
+    </footer>
+
+    <script src="./app.js"></script>
+  </body>
+</html>
