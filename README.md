@@ -1,14 +1,21 @@
 # Tariq.ai
 
 Tariq.ai est un projet academique de startup marocaine orientee `logistique + IA`.
-Le positionnement retenu dans ce depot est celui d'une `plateforme SaaS B2B` de mise en relation et d'aide a la decision pour le fret routier domestique, avec un corridor pilote `Casablanca <-> Agadir`.
+La forme de POC retenue dans ce depot est un `assistant d'exploitation IA offline-first` qui aide un operateur a :
+
+- transformer une demande brute en demande exploitable,
+- expliquer un matching transporteur,
+- lire une preuve de livraison,
+- signaler les incoherences avant validation humaine.
+
+L'ambition business reste B2B, mais la demonstration se concentre volontairement sur un scenario unique, simple et defendable pour le jury.
 
 ## Contenu du depot
 
 - `tariqai.md` : brouillon initial en anglais.
-- `PLAN.md` : plan de realisation retenu.
+- `PLAN.md` : plan V2 retenu pour le POC.
 - `docs/` : dossier documentaire en francais.
-- `poc/` : premier prototype web local du `dashboard assiste`.
+- `poc/` : POC web statique `single-page` et `offline-first`.
 
 ## Dossier documentaire
 
@@ -25,15 +32,21 @@ Le positionnement retenu dans ce depot est celui d'une `plateforme SaaS B2B` de 
 
 ## Utiliser le POC
 
-Le POC est autonome et ne demande pas d'installation.
+Le POC ne depend d'aucune API externe, mais il doit etre servi via un petit serveur HTTP local pour charger les modules ES.
 
-1. Ouvrir `poc/index.html` dans un navigateur.
-2. Charger l'exemple de demande ou saisir une demande manuellement.
-3. Observer les suggestions de matching, la fourchette tarifaire, l'estimation carbone et la lecture de preuve de livraison.
+1. Depuis la racine du depot, lancer `python3 -m http.server 8012`.
+2. Ouvrir `http://127.0.0.1:8012/poc/`.
+3. Jouer le scenario de demo : `Demande brute -> Demande structuree -> Decision engine -> Preuve de livraison`.
+
+## Tester le POC
+
+- Verification logique : `node poc/test.mjs`
+- Verification syntaxique du bootstrap : `node --check poc/app.mjs`
 
 ## Limites assumees
 
-- Le POC ne cree pas de contrat de transport.
+- Le POC ne cree pas de contrat de transport et ne remplace pas une validation humaine.
 - La tarification est indicative et explicable, pas predictive au sens industriel.
-- La lecture OCR est simulee via parsing de texte extrait; l'integration d'un vrai moteur OCR est documentee dans `docs/02_faisabilite-technique-et-ia.md`.
+- La lecture documentaire repose sur du texte OCR brut et sur des regles offline-first; l'image reste optionnelle dans cette version.
+- Le matching est un outil d'aide a la decision, pas une promesse d'orchestration temps reel.
 - Les modeles juridiques sont des brouillons de travail pour la simulation academique; ils doivent etre valides localement avant tout usage reel.

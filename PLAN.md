@@ -1,29 +1,102 @@
-# Plan de réalisation de Tariq.ai
+# Plan de realisation de Tariq.ai
 
-## Résumé
-- `Tariq.ai` sera cadré comme une plateforme SaaS marocaine de mise en relation et d’aide à la décision pour le fret routier domestique, avec un POC de type `dashboard assisté`, et non comme un commissionnaire exploité dès la phase 1. Ce cadrage garde le projet faisable académiquement tout en laissant une extension réglementée en phase 2. La création d’entreprise simulée sera modélisée en `SARL AU` si vous voulez un fondateur unique, sinon `SARL`, deux formes courantes et souples selon OMPIC. ([ompic.ma](https://www.ompic.ma/fr/content/creation-et-vie-de-lentreprise?utm_source=openai))
-- L’angle carbone doit être corrigé: dans le dossier principal, parler de réduction des trajets à vide, d’optimisation des coûts et de reporting carbone logistique. La référence `CBAM` doit rester en annexe ou viser seulement les secteurs officiellement couverts: ciment, fer/acier, aluminium, engrais, électricité et hydrogène. ([taxation-customs.ec.europa.eu](https://taxation-customs.ec.europa.eu/carbon-border-adjustment-mechanism_en?utm_source=openai))
-- La stratégie IA retenue est `wrap + métier`: pas d’entraînement lourd au départ, mais une couche de valeur basée sur OCR, extraction, scoring de matching, normalisation métier FR/AR et contrôle humain. C’est le positionnement le plus défendable face à des acteurs déjà présents sur le matching, le tracking et la réduction des trajets à vide comme CloudFret et Trella. ([cloudfret.com](https://www.cloudfret.com/?utm_source=openai))
+## Resume
 
-## Travaux À Mener
-- `Repositionnement produit et juridique` : réécrire le concept pour que Tariq.ai mette en relation, structure l’information et assiste la décision sans se présenter comme transporteur ni commissionnaire en exploitation réelle. Produire une note de positionnement juridique, une matrice des responsabilités et une annexe “phase 2 réglementée” listant ce qui changerait si la société basculait vers le commissionnement. Le dossier de création simulée suivra le parcours OMPIC: certificat négatif, statuts, enregistrement, inscription fiscale/taxe professionnelle, RC, publication et CNSS. ([ompic.ma](https://www.ompic.ma/fr/content/creation-et-vie-de-lentreprise?utm_source=openai))
-- `Dossier administratif et conformité Maroc` : générer en français le projet de statuts, la fiche société, la checklist d’immatriculation, le budget de constitution, la note “nom commercial vs marque”, les CGU, la politique de confidentialité, les mentions d’information, le registre interne des traitements, la matrice de sous-traitance et le mémo CNDP. Ce mémo doit couvrir la déclaration préalable, le cas d’autorisation préalable et le scénario de transfert de données à l’étranger si le POC utilise un hébergement ou des API hors Maroc. ([ompic.ma](https://www.ompic.ma/fr/content/creation-et-vie-de-lentreprise?utm_source=openai))
-- `Procédures d’exploitation à documenter` : rédiger les SOPs d’onboarding chargeur, onboarding transporteur, vérification documentaire, publication d’une demande de transport, validation d’un matching, contrôle de preuve de livraison, gestion de litige, gestion d’incident données et traitement des demandes CNDP d’accès/rectification/opposition. ([cndp.ma](https://www.cndp.ma/notifier-un-traitement/?utm_source=openai))
-- `Spécification du POC` : figer un POC web `dashboard assisté` avec formulaire chargeur, base transporteurs, moteur de suggestions, fourchette de prix, upload de preuve de livraison, extraction OCR et tableau KPI. Les entités/interfaces à définir dès le cahier des charges sont `ShipmentRequest`, `CarrierProfile`, `VehicleCapability`, `RouteLeg`, `MatchSuggestion`, `PriceSuggestion`, `ProofOfDelivery`, `CarbonSavingEstimate`, `UserRole` et `ComplianceNotice`. Exclure de la v1 les paiements, le GPS temps réel natif, l’enchère ouverte multi-acteurs et tout wording impliquant une prise en charge juridique du transport.
-- `Couche IA et données` : utiliser des modèles existants pour l’OCR des bons de livraison/factures, la transformation texte ou voix vers demande structurée, et un scoring de matching combinant règles métier + données structurées. Si un composant “modèle étendu” est exigé académiquement, ajouter seulement un petit modèle supervisé de ranking ou de classification entraîné sur un jeu de données synthétique ou annoté en interne, sans prétendre entraîner un modèle de base.
-- `Business plan et rapport final` : produire l’étude de marché, le benchmark concurrentiel, le corridor pilote par défaut `Casablanca <-> Agadir`, la proposition de valeur, le modèle de revenus, la structure de coûts, les hypothèses financières 12 à 24 mois, le registre des risques, la roadmap et le rapport académique final. Le benchmark doit montrer que CloudFret et Trella couvrent déjà le socle “matching + tracking + disponibilité de chargements”, ce qui impose à Tariq.ai une différenciation par simplicité d’usage pour petits transporteurs, automatisation documentaire et exécution locale. Ajouter une annexe financement avec les pistes marocaines type `Innov Invest / Tamwilcom`, sans en faire une dépendance du POC. ([cloudfret.com](https://www.cloudfret.com/?utm_source=openai))
+- La direction la plus faisable pour la demo n'est pas une marketplace complete, mais un `assistant d'exploitation IA offline-first`.
+- Le POC doit rester `single-page`, `sans backend obligatoire`, `sans dependance API critique`, pour garantir une demonstration stable.
+- L'IA visible sera portee par deux moments forts :
+  - `intake intelligent` sur une demande libre,
+  - `lecture et reconciliation documentaire` sur une preuve de livraison.
+- Le matching, la tarification et le carbone restent importants, mais comme `decision support explicable`, pas comme promesse de prediction industrielle.
 
-## Test Plan
-- Vérifier un scénario complet `chargeur -> matching -> affectation -> preuve de livraison -> KPI` sur un corridor pilote marocain avec un jeu de démonstration crédible.
-- Vérifier que le matching ne propose que des transporteurs compatibles avec type de véhicule, capacité, zone et disponibilité.
-- Vérifier que l’OCR/extraction récupère au minimum origine, destination, date, poids ou volume, transporteur et statut de livraison sur des documents de démonstration en français, avec correction manuelle possible.
-- Vérifier que la suggestion de prix reste une fourchette explicable fondée sur règles et hypothèses, et non une “vérité marché” non soutenable sans historique réel.
-- Vérifier que tous les documents juridiques restent cohérents avec la posture `plateforme SaaS` et n’emploient pas de formulation qui ferait basculer le projet en commissionnement effectif.
-- Vérifier que le rapport final cite des sources marocaines officielles pour la création d’entreprise, la CNDP et le cadre transport dès qu’il y a une affirmation réglementaire. ([ompic.ma](https://www.ompic.ma/fr/content/creation-et-vie-de-lentreprise?utm_source=openai))
+## Direction produit retenue
 
-## Hypothèses Verrouillées
-- `Cadrage retenu` : plateforme SaaS, marché domestique généraliste, livrable académique complet, IA “wrap + métier”, POC `dashboard assisté`.
-- `Forme sociale par défaut` : `SARL AU` si simulation mono-fondateur, sinon `SARL`. ([ompic.ma](https://www.ompic.ma/fr/content/creation-et-vie-de-lentreprise?utm_source=openai))
-- `Marché cible` : fret routier marocain en phase 1; l’export et le `CBAM` restent des extensions ou annexes, pas la promesse centrale. ([taxation-customs.ec.europa.eu](https://taxation-customs.ec.europa.eu/carbon-border-adjustment-mechanism_en?utm_source=openai))
-- `Hébergement et IA` : les outils tiers sont acceptables pour le POC; si l’infrastructure ou les API sont hors Maroc, le dossier inclura l’analyse CNDP correspondante. ([cndp.ma](https://www.cndp.ma/notifier-un-traitement/?utm_source=openai))
-- `Phase 2 réglementée` : si vous décidez plus tard d’adopter un vrai statut de commissionnaire, il faudra ouvrir un sous-dossier spécifique lié au transport routier pour compte d’autrui et, en cas d’international, au registre spécial et aux obligations de l’Office des Changes. ([sgg.gov.ma](https://www.sgg.gov.ma/Legislation.aspx?utm_source=openai))
+- Recentrer la demo sur un scenario unique et complet :
+  1. un operateur colle un message brut de type WhatsApp ou email,
+  2. le systeme extrait les champs logistiques avec un niveau de confiance,
+  3. l'operateur valide ou corrige la demande structuree,
+  4. le moteur propose et explique les meilleurs transporteurs,
+  5. une preuve de livraison est analysee puis comparee a la demande pour detecter les ecarts.
+- Garder la langue `francais d'abord`.
+- Ne pas poursuivre dans cette iteration :
+  - backend obligatoire,
+  - paiement,
+  - GPS temps reel,
+  - vraie OCR image comme prerequis,
+  - apprentissage lourd d'un modele dedie.
+
+## Travaux a mener
+
+- `Repositionnement produit` : presenter Tariq.ai comme un assistant ops web qui structure l'information et assiste la decision sans pretendre automatiser tout le transport.
+- `Implementation POC` : construire une page unique avec quatre blocs :
+  - `Demande brute`
+  - `Demande structuree`
+  - `Decision engine`
+  - `Preuve de livraison`
+- `Contrats internes` : figer les objets `ShipmentIntakeDraft`, `ShipmentRequest`, `MatchSuggestion`, `ProofOfDeliveryDraft` et `ConsistencyAlert`.
+- `Couche IA offline-first` :
+  - dictionnaires de villes, vehicules et urgences,
+  - regex et regles de normalisation,
+  - extraction conservative,
+  - adapters optionnels pour une future API LLM ou OCR sans les rendre bloquants.
+- `Moteur de decision` :
+  - filtres durs sur vehicule, capacite et couverture,
+  - bonus de score lisibles,
+  - blockers visibles pour les candidats exclus,
+  - prix indicatif et estimation carbone documentes.
+- `Lecture documentaire` :
+  - extraction du numero de document, des lieux, de la date, du transporteur, de la quantite et du statut,
+  - comparaison avec la demande validee et le transporteur retenu,
+  - rendu simple : `conforme`, `a verifier`, `incoherent`.
+- `Dossier documentaire` : maintenir le business plan, la creation de societe au Maroc, la conformite CNDP, les procedures operatoires et le rapport projet en coherence avec ce POC recentre.
+
+## Strategie IA et regles de pivot
+
+- L'IA centrale du POC est definie comme `understanding + decision support` :
+  - comprendre une demande libre,
+  - comprendre un document logistique,
+  - assister la decision via ranking et alertes.
+- Si une extension IA est exigee academiquement, elle doit rester secondaire :
+  - petit modele de ranking,
+  - ou classifieur `compatible / non compatible`,
+  - entraine sur donnees synthetiques ou annotees en interne.
+- Regles de pivot obligatoires :
+  - si l'OCR image locale devient lourde ou instable, rester sur `image preview + texte OCR brut`,
+  - si une integration API ajoute latence, cout ou risque de panne, la laisser hors chemin critique,
+  - si la structure du code devient trop complexe, garder une architecture simple mais modulaire,
+  - si le matching parait trop abstrait pour le jury, remettre l'accent sur `message brut -> demande exploitable` et `document brut -> preuve controlee`.
+
+## Test plan
+
+- `Extraction demande brute`
+  - message simple en francais,
+  - message incomplet avec champs manquants,
+  - message avec vocabulaire logistique varie,
+  - message ambigu ou contradictoire qui doit remonter une alerte plutot qu'une extraction fausse.
+- `Matching`
+  - exclusion correcte sur incompatibilite vehicule ou capacite,
+  - bonus visible pour retour compatible,
+  - score breakdown coherent et stable,
+  - absence de faux positifs quand la demande est hors perimetre.
+- `Lecture documentaire`
+  - extraction des champs essentiels,
+  - detection d'un document conforme,
+  - detection d'un ecart entre demande et preuve.
+- `Robustesse demo`
+  - fonctionnement complet sans internet,
+  - conservation du dernier scenario via `localStorage`,
+  - smoke tests HTML, CSS et JS,
+  - verifications Node sur les modules de parsing et de scoring.
+- `Acceptance demo`
+  - la demo doit pouvoir etre jouee de bout en bout en moins de 3 minutes,
+  - l'utilisateur doit comprendre ou l'IA intervient et ou l'humain valide,
+  - aucun element critique ne doit dependre d'une API externe.
+
+## Hypotheses verrouillees
+
+- `Assistant ops web` retenu comme forme du POC.
+- `Offline-first` retenu comme mode d'execution.
+- `Francais d'abord` retenu pour les entrees.
+- Les deux moments IA retenus sont `intake + documents`; le matching reste la consequence visible de cette structuration.
+- La preuve de livraison image n'est pas un prerequis de succes.
+- La tarification reste indicative, le matching reste une aide a la decision et toute validation finale reste humaine.

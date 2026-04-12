@@ -2,7 +2,14 @@
 
 ## 1. Vision retenue
 
-Tariq.ai est une `plateforme SaaS marocaine` qui aide les chargeurs et les petits transporteurs a trouver rapidement un transport compatible, a structurer leurs demandes et a suivre l'execution documentaire d'un trajet.
+Tariq.ai est une solution marocaine `logistique + IA` dont la forme de demonstration retenue est un `assistant d'exploitation web offline-first`.
+
+Dans le dossier business, l'ambition reste celle d'un service B2B SaaS. Dans le POC, en revanche, le produit est volontairement recentre sur un poste operateur capable de :
+
+- lire une demande brute,
+- la transformer en demande exploitable,
+- justifier un matching transporteur,
+- controler une preuve de livraison avant validation humaine.
 
 En phase 1, Tariq.ai n'est pas presente comme :
 

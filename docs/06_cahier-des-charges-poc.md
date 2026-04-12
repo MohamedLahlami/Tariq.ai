@@ -2,112 +2,130 @@
 
 ## 1. Objet
 
-Ce POC doit demontrer qu'une plateforme simple peut :
+Ce POC doit demontrer qu'un `assistant d'exploitation IA offline-first` peut :
 
-- recevoir une demande de transport,
-- calculer des suggestions de matching,
-- produire une fourchette tarifaire,
-- estimer un gain carbone,
-- exploiter une preuve de livraison.
+- recevoir une demande de transport au format libre,
+- l'extraire en champs logistiques structures avec un niveau de confiance,
+- laisser un humain corriger puis valider la demande,
+- proposer un matching transporteur explicable,
+- lire une preuve de livraison textuelle,
+- comparer la preuve a la demande pour signaler les ecarts.
 
 ## 2. Perimetre fonctionnel
 
 ### Inclus
 
-- formulaire de demande chargeur,
-- catalogue transporteurs de demonstration,
-- score de matching explicable,
-- journal de decision,
+- page unique de demonstration,
+- parser local de demande brute,
+- formulaire structure avec badges de confiance,
+- moteur de matching avec score breakdown,
 - fourchette tarifaire indicative,
-- estimation carbone,
-- lecture d'une preuve de livraison textuelle.
+- estimation carbone de demonstration,
+- lecture d'une preuve de livraison via texte OCR brut,
+- reconciliation documentaire,
+- memorisation du dernier scenario via `localStorage`.
 
 ### Exclu
 
+- backend obligatoire,
 - paiement,
 - geolocalisation temps reel,
-- gestion contractuelle,
-- application mobile complete,
-- reseau multi-tenant securise,
-- interfacage avec des transporteurs reels.
+- OCR image comme prerequis,
+- application chauffeur complete,
+- integration avec des transporteurs reels,
+- apprentissage lourd d'un modele dedie.
 
-## 3. Utilisateurs
+## 3. Utilisateur principal
 
-- `Chargeur` : saisit une demande.
-- `Operateur Tariq.ai` : verifie les suggestions.
-- `Transporteur` : apparait dans le catalogue et peut etre retenu.
+- `Operateur Tariq.ai` : colle le message brut, valide la demande, choisit une option et controle la preuve de livraison.
 
-## 4. Entites principales
+## 4. Contrats fonctionnels
 
 | Entite | Champs minimum |
 | --- | --- |
-| ShipmentRequest | origine, destination, date, tonnage, type vehicule, urgence, description |
-| CarrierProfile | nom, ville actuelle, zones, type vehicule, capacite, fiabilite, note, bonus retour |
-| MatchSuggestion | transporteur, score, raisons, prix estime, delai |
-| PriceSuggestion | distance, base, min, max, facteurs |
-| ProofOfDelivery | numero, expediteur, transporteur, origine, destination, date, statut |
-| CarbonSavingEstimate | distance, economie potentielle, hypothese |
+| ShipmentIntakeDraft | rawText, origin, destination, shipmentDate, vehicleType, tonnage, cargoDescription, urgency, confidenceByField, missingFields |
+| ShipmentRequest | version validee manuellement, canonique, isValid, missingFields |
+| MatchSuggestion | carrierId, score, scoreBreakdown, reasons, blockers, estimatedPrice, estimatedCarbonSaving, eta |
+| ProofOfDeliveryDraft | rawText, documentNumber, carrier, origin, destination, deliveryDate, quantity, status, confidenceByField |
+| ConsistencyAlert | severity, field, message, expected, actual |
 
 ## 5. Regles metier du POC
 
+### Intake intelligent
+
+- l'extraction utilise des dictionnaires et des regex,
+- si un champ reste ambigu, il doit remonter en `manquant` ou en `alerte`,
+- le systeme ne doit pas inventer une route, une date ou un tonnage.
+
 ### Matching
 
-- le type de vehicule doit etre compatible,
-- la capacite doit couvrir la charge,
-- un trajet ou retour compatible augmente fortement le score,
-- la fiabilite et la disponibilite bonifient la recommandation.
+- filtres durs : vehicule, capacite, couverture,
+- bonus : corridor prefere, retour compatible, fiabilite, disponibilite,
+- les candidats exclus doivent afficher leurs blockers.
 
 ### Prix
 
 - le prix est derive d'une distance de reference,
-- il est module par le type de vehicule et l'urgence,
-- l'affichage final est une fourchette.
+- il est module par type de vehicule, urgence et tonnage,
+- l'affichage final est une fourchette indicative.
 
 ### Carbone
 
-- l'estimation repose sur une methode simple et documentee,
-- le calcul compare un trajet dedie a un retour compatible.
+- l'estimation repose sur une methode simple et transparente,
+- le calcul compare un trajet dedie a un retour compatible potentiel.
 
 ### Preuve de livraison
 
-- l'extraction doit detecter au minimum le numero de document, les lieux, la date, le transporteur et le statut.
+- l'extraction doit detecter au minimum le numero de document, les lieux, la date, le transporteur, la quantite et le statut,
+- la reconciliation doit signaler les ecarts d'origine, destination, date, tonnage ou transporteur,
+- le rendu final doit etre `conforme`, `a verifier` ou `incoherent`.
 
-## 6. Ecrans attendus
+## 6. Ecran attendu
 
-### Ecran 1 : Tour de controle
+Le POC doit rester `single-page` avec quatre blocs :
 
-- resume du projet,
-- KPIs de demonstration,
-- rappel du corridor pilote.
+### Bloc 1 : Demande brute
 
-### Ecran 2 : Saisie de demande
+- zone de texte libre,
+- exemples realistes,
+- resume d'analyse,
+- alertes,
+- champs manquants.
 
-- formulaire simple,
-- bouton `Charger un exemple`,
-- bouton `Analyser la demande`.
+### Bloc 2 : Demande structuree
 
-### Ecran 3 : Resultats IA
+- champs extraits,
+- badges de confiance,
+- corrections manuelles,
+- bouton de validation.
 
-- carte de synthese du trajet,
-- top transporteurs suggeres,
+### Bloc 3 : Decision engine
+
+- synthese de la demande retenue,
+- top suggestions,
+- candidats exclus,
 - journal de decision,
 - fourchette tarifaire,
-- estimation carbone.
+- gain carbone,
+- option retenue.
 
-### Ecran 4 : Lecture documentaire
+### Bloc 4 : Preuve de livraison
 
-- zone de texte OCR brut ou exemple,
+- apercu image facultatif,
+- zone de texte OCR brut,
 - extraction des champs,
-- affichage propre de la preuve de livraison.
+- statut de reconciliation et alertes.
 
 ## 7. Critere d'acceptation
 
-- une demande validee produit au moins une suggestion exploitable,
+- la demo se joue de bout en bout en moins de 3 minutes,
+- un message complet produit une demande exploitable sans correction lourde,
+- un message incomplet ou ambigu remonte des manques et des alertes explicites,
+- une demande validee produit au moins une suggestion compatible,
 - l'utilisateur comprend pourquoi un transporteur est mieux classe,
-- le prix est justifie par des facteurs lisibles,
-- l'estimation carbone est coherente avec l'idee de retour compatible,
-- la preuve de livraison est lisible sans intervention technique.
+- la preuve de livraison peut etre lue sans infrastructure externe,
+- un ecart majeur entre demande et preuve est detecte.
 
 ## 8. Livrable technique dans ce depot
 
-Le dossier `poc/` constitue la premiere version du livrable technique.
+Le dossier `poc/` constitue la version V2 du livrable technique.
