@@ -2,7 +2,7 @@
 
 ## 1. Vision retenue
 
-Tariq.ai est une solution marocaine `logistique + IA` dont la forme de demonstration retenue est un `assistant d'exploitation web offline-first`.
+Tariq.ai est une solution marocaine `logistique + IA` dont la forme de demonstration retenue est un `assistant d'exploitation web hybride`, avec LLM optionnel et fallback offline-first.
 
 Dans le dossier business, l'ambition reste celle d'un service B2B SaaS. Dans le POC, en revanche, le produit est volontairement recentre sur un poste operateur capable de :
 

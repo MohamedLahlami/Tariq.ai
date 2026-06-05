@@ -13,7 +13,7 @@
     <header class="hero">
       <div class="brand-row">
         <span class="brand-mark">Tariq.ai</span>
-        <span class="brand-pill">POC V2 offline-first</span>
+        <span class="brand-pill">POC V3 IA reelle + fallback</span>
       </div>
 
       <div class="hero-copy">
@@ -22,7 +22,7 @@
         <p class="hero-text">
           Cette version du POC montre une boucle complete:
           message libre, extraction structuree, validation humaine, matching explicable
-          et reconciliation d'une preuve de livraison.
+          et reconciliation d'une preuve de livraison, avec LLM optionnel et fallback local.
         </p>
       </div>
 
@@ -41,6 +41,49 @@
         </article>
       </div>
     </header>
+
+    <section class="panel panel-wide copilot-panel">
+      <div class="panel-heading">
+        <p class="panel-kicker">Copilote IA</p>
+        <h2>Qualification, risque et message client</h2>
+      </div>
+
+      <div id="copilot-status" class="status-banner muted-banner"></div>
+
+      <div class="copilot-grid">
+        <article class="copilot-card">
+          <h3>Synthese operationnelle</h3>
+          <ul id="copilot-summary" class="decision-list"></ul>
+        </article>
+        <article class="copilot-card">
+          <h3>Questions a poser</h3>
+          <ul id="copilot-questions" class="decision-list"></ul>
+        </article>
+        <article class="copilot-card">
+          <h3>Raisonnement de recommandation</h3>
+          <ul id="copilot-recommendation" class="decision-list"></ul>
+        </article>
+        <article class="copilot-card copilot-card-wide">
+          <h3>Message client genere</h3>
+          <textarea id="copilot-message" rows="6" readonly></textarea>
+        </article>
+      </div>
+
+      <div class="subsection">
+        <h3>Impact business estime</h3>
+        <div id="impact-grid" class="impact-grid"></div>
+      </div>
+
+      <div class="subsection">
+        <h3>Posture IA defendable</h3>
+        <div id="ai-posture-grid" class="impact-grid"></div>
+      </div>
+
+      <div class="subsection">
+        <h3>Preuves mesurables du POC</h3>
+        <div id="copilot-proof" class="chip-row"></div>
+      </div>
+    </section>
 
     <main class="workflow-grid">
       <section class="panel">
@@ -234,8 +277,8 @@
         </div>
 
         <p class="panel-copy">
-          La lecture d'image reste optionnelle dans cette V2. Le flux critique repose sur
-          du texte OCR brut et sur une reconciliation avec la demande validee et le transporteur retenu.
+          La lecture d'image reste optionnelle. Avec le serveur Node, une image peut etre traitee par
+          OCR local Tesseract si disponible; sinon le flux critique reste le texte OCR brut.
         </p>
 
         <label class="field-block">
@@ -289,6 +332,25 @@
         <h2>Flotte de demonstration</h2>
       </div>
 
+      <div id="evaluation-strip" class="kpi-strip"></div>
+
+      <div class="subsection">
+        <h3>Bibliotheque de cas testes</h3>
+        <div class="table-shell">
+          <table>
+            <thead>
+              <tr>
+                <th>Type</th>
+                <th>Cas</th>
+                <th>Resultat</th>
+                <th>Statut</th>
+              </tr>
+            </thead>
+            <tbody id="evaluation-details"></tbody>
+          </table>
+        </div>
+      </div>
+
       <div id="kpi-strip" class="kpi-strip"></div>
 
       <div class="table-shell">
@@ -309,7 +371,7 @@
     </section>
 
     <footer class="footer-note">
-      POC statique offline-first. L'IA visible vient de la comprehension de texte, du matching explicable et des alertes de coherence.
+      POC hybride. L'IA reelle est active si le serveur Node dispose d'une cle API; le fallback local garde la demo stable.
     </footer>
 
     <script src="./app.js"></script>

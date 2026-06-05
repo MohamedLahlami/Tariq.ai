@@ -2,3 +2,8 @@
 Thumbs.db
 *.log
 *.tmp
+followup.md
+.env
+.env.local
+.env.*.local
+memory.md

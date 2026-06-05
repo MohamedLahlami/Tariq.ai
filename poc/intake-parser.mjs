@@ -32,22 +32,26 @@ function parseDateCandidates(rawText) {
 
   const isoMatches = [...normalized.matchAll(/\b(20\d{2})-(\d{2})-(\d{2})\b/g)];
   isoMatches.forEach((match) => {
-    candidates.push({ value: `${match[1]}-${match[2]}-${match[3]}`, confidence: 0.92 });
+    candidates.push({ value: `${match[1]}-${match[2]}-${match[3]}`, confidence: 0.92, source: "explicit" });
   });
 
   const frMatches = [...normalized.matchAll(/\b(\d{1,2})[/-](\d{1,2})[/-](20\d{2})\b/g)];
   frMatches.forEach((match) => {
     const day = match[1].padStart(2, "0");
     const month = match[2].padStart(2, "0");
-    candidates.push({ value: `${match[3]}-${month}-${day}`, confidence: 0.88 });
+    candidates.push({ value: `${match[3]}-${month}-${day}`, confidence: 0.88, source: "explicit" });
   });
 
+  if (candidates.some((candidate) => candidate.source === "explicit")) {
+    return candidates.filter((candidate) => candidate.source === "explicit");
+  }
+
   if (normalized.includes("demain")) {
-    candidates.push({ value: addDays(today, 1), confidence: 0.65 });
+    candidates.push({ value: addDays(today, 1), confidence: 0.65, source: "relative" });
   }
 
   if (normalized.includes("aujourd hui")) {
-    candidates.push({ value: today, confidence: 0.65 });
+    candidates.push({ value: today, confidence: 0.65, source: "relative" });
   }
 
   return candidates;

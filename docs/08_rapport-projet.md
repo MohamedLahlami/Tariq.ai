@@ -4,7 +4,7 @@
 
 Le projet Tariq.ai simule la creation d'une startup marocaine utilisant l'intelligence artificielle pour resoudre un probleme concret du transport routier de marchandises : la transformation d'informations brutes et disperses en decisions exploitables.
 
-Le choix final du projet n'est pas une marketplace complete. La forme retenue pour le POC est un `assistant d'exploitation IA offline-first`, plus faisable, plus stable et plus defendable dans un cadre academique.
+Le choix final du projet n'est pas une marketplace complete. La forme retenue pour le POC est un `assistant d'exploitation IA hybride`, plus faisable, plus stable et plus defendable dans un cadre academique.
 
 ## 2. Problematique
 
@@ -35,18 +35,20 @@ Cette approche garde la demo simple, montre clairement ou intervient l'IA et lai
 
 La partie IA ne repose pas sur l'entrainement d'un grand modele proprietaire. Le projet retient plutot une logique `understanding + decision support` :
 
-- parser offline-first pour comprendre une demande libre,
+- extraction LLM optionnelle pour comprendre une demande libre,
+- fallback offline-first pour garantir la demo,
+- generation LLM optionnelle du copilote,
 - lecture structuree d'un document logistique textuel,
 - moteur de scoring explicable pour le matching,
 - alertes de coherence entre demande et preuve de livraison.
 
-Ce choix est plus realiste, moins fragile qu'une dependance API et plus utile pedagogiquement.
+Ce choix est plus realiste qu'une automatisation complete : l'API montre une vraie IA generative, tandis que le fallback local evite qu'une panne reseau bloque la soutenance.
 
 ## 5. Faisabilite
 
 ### Faisabilite technique
 
-Elevee pour un POC, car le produit peut fonctionner en `single-page`, sans backend obligatoire et sans internet.
+Elevee pour un POC, car le produit peut fonctionner en `single-page`, avec un serveur IA optionnel, et sans internet grace au fallback.
 
 ### Faisabilite business
 
@@ -83,11 +85,17 @@ Le depot contient un POC web local qui montre :
 
 - une page unique de demonstration,
 - un intake intelligent en francais,
+- un serveur demo optionnel pour l'extraction LLM et la generation copilote,
+- un panneau de copilote IA avec synthese, score de risque, questions client et message genere,
+- un panneau d'impact business et de posture IA defendable,
 - une validation humaine de la demande structuree,
 - un matching explicable avec candidats exclus et score detaille,
 - une fourchette de prix et un gain carbone de demonstration,
 - une lecture de preuve de livraison,
-- une reconciliation documentaire avec alertes.
+- un OCR image local optionnel via Tesseract,
+- une reconciliation documentaire avec alertes,
+- une mini-evaluation locale du POC dans les tests,
+- un support de pitch investisseur dans `docs/09_pitch-investisseur.md`.
 
 ## 9. Risques principaux
 
@@ -105,7 +113,7 @@ Tariq.ai est un projet credible pour un cadre academique car il combine :
 - une implementation technique faisable rapidement,
 - une simulation de creation d'entreprise ancree dans le contexte marocain.
 
-Le pivot vers un `assistant d'exploitation offline-first` renforce la soutenabilite du projet : la demo devient stable, le cas d'usage est clair et la valeur de l'IA reste comprensible.
+Le pivot vers un `assistant d'exploitation hybride avec fallback offline-first` renforce la soutenabilite du projet : la demo devient stable, le cas d'usage est clair et la valeur de l'IA reste comprensible.
 
 ## 11. Annexes recommandees
 
@@ -113,4 +121,5 @@ Le pivot vers un `assistant d'exploitation offline-first` renforce la soutenabil
 - dossier juridique et administratif : `docs/04_creation-societe-maroc.md`
 - conformite donnees : `docs/05_conformite-cndp.md`
 - cahier des charges : `docs/06_cahier-des-charges-poc.md`
+- pitch investisseur : `docs/09_pitch-investisseur.md`
 - POC : `poc/`

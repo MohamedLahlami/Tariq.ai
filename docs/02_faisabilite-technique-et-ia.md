@@ -2,12 +2,14 @@
 
 ## 1. Verdict
 
-Le projet est `hautement faisable` pour un `POC V2 offline-first`, et `moderement faisable` pour une exploitation industrielle a grande echelle.
+Le projet est `hautement faisable` pour un `POC V3 hybride IA reelle + fallback offline-first`, et `moderement faisable` pour une exploitation industrielle a grande echelle.
 
 ### Evaluation rapide
 
 - `POC web statique single-page` : faisabilite elevee.
 - `Parser offline-first de demande brute` : faisabilite elevee.
+- `Extraction LLM de demande brute` : faisabilite elevee avec serveur local et cle API.
+- `Generation LLM du copilote` : faisabilite elevee avec fallback local.
 - `Matching explicable avec score breakdown` : faisabilite elevee.
 - `Tarification heuristique et carbone` : faisabilite elevee.
 - `Lecture de preuve de livraison via texte OCR brut` : faisabilite elevee.
@@ -16,7 +18,11 @@ Le projet est `hautement faisable` pour un `POC V2 offline-first`, et `moderemen
 
 ## 2. Choix IA retenu
 
-La strategie recommandee est `understanding + decision support` avec une execution `offline-first`.
+La strategie recommandee est `understanding + decision support` avec une execution `hybride` :
+
+- LLM reel pour l'extraction de demande et la generation du copilote quand la cle API est disponible,
+- fallback offline-first pour garder une demo stable,
+- validation humaine obligatoire avant toute decision operationnelle.
 
 ### Pourquoi
 
@@ -24,7 +30,7 @@ La strategie recommandee est `understanding + decision support` avec une executi
 - la valeur pedagogique vient surtout de la transformation `message brut -> demande exploitable` puis `document brut -> controle exploitable`,
 - un moteur explicable est plus defendable qu'une boite noire pour un jury et pour un cadre juridique marocain.
 
-## 3. Les deux moments IA visibles du POC
+## 3. Les moments IA visibles du POC
 
 ### A. Intake intelligent
 
@@ -34,6 +40,8 @@ Objectif :
 
 Approche retenue :
 
+- appel LLM optionnel via `poc/server.mjs`,
+- normalisation locale des champs retournes par le modele,
 - dictionnaires de villes marocaines,
 - alias de vehicules,
 - termes d'urgence,
@@ -47,7 +55,26 @@ Valeur creee :
 - badges de confiance par champ,
 - correction humaine avant validation finale.
 
-### B. Lecture et reconciliation documentaire
+### B. Generation copilote par LLM
+
+Objectif :
+
+- produire une synthese, des questions client, un raisonnement de recommandation et un message client.
+
+Approche retenue :
+
+- generation LLM quand `OPENAI_API_KEY` est configure,
+- prompt contraint en JSON,
+- merge avec le rapport local pour conserver le score de risque, l'impact business et les garde-fous,
+- fallback local si l'API est lente, absente ou en erreur.
+
+Valeur creee :
+
+- demonstration honnete d'une IA generative au centre du workflow,
+- formulation client plus naturelle,
+- maintien d'un workflow auditable et explicable.
+
+### C. Lecture et reconciliation documentaire
 
 Objectif :
 
@@ -56,6 +83,7 @@ Objectif :
 Approche retenue :
 
 - parsing d'un texte OCR brut,
+- OCR image local optionnel via Tesseract si le serveur Node est utilise,
 - extraction du numero de document, du transporteur, des lieux, de la date, de la quantite et du statut,
 - comparaison avec la demande et le transporteur retenu,
 - rendu simple : `conforme`, `a verifier`, `incoherent`.
@@ -66,11 +94,11 @@ Valeur creee :
 - mise en evidence des ecarts critiques,
 - trace claire de la part IA et de la part humaine.
 
-## 4. Ce que l'on ne fait pas en V2
+## 4. Ce que l'on ne fait pas en V3
 
 - pas d'entrainement d'un modele de base,
-- pas de backend obligatoire,
-- pas d'API externe sur le chemin critique,
+- pas de backend produit complet,
+- pas d'API externe critique sans fallback,
 - pas d'OCR image impose,
 - pas de GPS temps reel,
 - pas de paiement.
@@ -101,7 +129,14 @@ Ces exclusions augmentent fortement la stabilite de la demo.
 
 ### Option retenue pour la demo
 
-Non. Le meilleur choix est de `wrapper` des regles et des contrats internes clairs.
+Non pour l'entrainement. Le meilleur choix est de `wrapper` un LLM existant derriere des contrats internes clairs.
+
+Le POC implemente maintenant cette option :
+
+- `POST /api/ai/intake` pour extraire une demande avec un modele,
+- `POST /api/ai/copilot` pour generer le rapport copilote,
+- `POST /api/ocr/image` pour tenter un OCR local Tesseract,
+- fallback local si une dependance est absente.
 
 ### Option acceptable si le cours exige une "partie modele"
 
@@ -116,10 +151,13 @@ Ce composant doit rester `secondaire`, interchangeable et non bloquant.
 ### POC actuellement implemente dans ce depot
 
 - interface web statique,
-- modules JS separes pour parser, matching, documents et stockage local,
+- serveur local optionnel `poc/server.mjs`,
+- modules JS separes pour parser, matching, documents, copilote IA, evaluation et stockage local,
 - donnees de demonstration embarquees,
 - `localStorage` pour memoriser le dernier scenario,
-- adaptateur IA local qui pourra plus tard brancher une API sans changer les contrats.
+- adaptateur IA qui branche un LLM reel sans exposer la cle API au navigateur,
+- panneau `Copilote IA` qui genere synthese, questions client, score de confiance operationnelle, justification et message client,
+- indicateurs d'impact business : temps gagne, qualite de demande, cout indicatif, risque documentaire et prochaine action.
 
 ### Architecture cible apres validation
 
@@ -144,7 +182,10 @@ Le POC est considere reussi si :
 2. l'operateur peut corriger puis valider la demande,
 3. au moins une recommandation compatible est expliquee,
 4. une preuve de livraison textuelle peut etre analysee puis comparee a la demande,
-5. le tout fonctionne sans internet ni API externe critique.
+5. le copilote produit une synthese et un message client exploitables,
+6. l'impact business du scenario est lisible pour un jury investisseur,
+7. le mode LLM peut etre active avec une cle API,
+8. le tout fonctionne aussi sans internet ni API externe critique grace au fallback local.
 
 ## 10. Sources
 

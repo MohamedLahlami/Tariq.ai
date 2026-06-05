@@ -1,6 +1,14 @@
-import { AI_RUNTIME_MODE, extractDocumentFields, normalizeShipmentText } from "./ai-adapter.mjs";
+import {
+  AI_RUNTIME_MODE,
+  extractDocumentFields,
+  extractTextFromDocumentImage,
+  generateCopilotReport,
+  normalizeShipmentText,
+} from "./ai-adapter.mjs";
+import { buildCopilotReport } from "./copilot.mjs";
 import { carriers, samplePodTexts, sampleRawMessages, urgencyLabels, vehicleLabels } from "./data.mjs";
 import { parseProofOfDelivery, reconcileProofWithRequest } from "./document-parser.mjs";
+import { buildEvaluationSummary } from "./evaluation.mjs";
 import { buildShipmentRequest } from "./intake-parser.mjs";
 import { cityLexicon, urgencyLexicon, vehicleLexicon } from "./lexicon.mjs";
 import { analyzeShipmentRequest } from "./matching-engine.mjs";
@@ -31,6 +39,12 @@ const state = {
   podRawText: "",
   proofDraft: null,
   reconciliation: null,
+  copilotReport: null,
+  intakeRuntime: null,
+  documentRuntime: null,
+  ocrRuntime: null,
+  copilotSignature: "",
+  copilotRenderToken: 0,
 };
 
 const dom = {};
@@ -55,6 +69,16 @@ function queryDom() {
   dom.decisionLog = document.getElementById("decision-log");
   dom.kpiStrip = document.getElementById("kpi-strip");
   dom.carrierTableBody = document.getElementById("carrier-table-body");
+  dom.copilotStatus = document.getElementById("copilot-status");
+  dom.copilotSummary = document.getElementById("copilot-summary");
+  dom.copilotQuestions = document.getElementById("copilot-questions");
+  dom.copilotRecommendation = document.getElementById("copilot-recommendation");
+  dom.copilotMessage = document.getElementById("copilot-message");
+  dom.impactGrid = document.getElementById("impact-grid");
+  dom.aiPostureGrid = document.getElementById("ai-posture-grid");
+  dom.copilotProof = document.getElementById("copilot-proof");
+  dom.evaluationStrip = document.getElementById("evaluation-strip");
+  dom.evaluationDetails = document.getElementById("evaluation-details");
   dom.ocrText = document.getElementById("ocr-text");
   dom.podFields = document.getElementById("pod-fields");
   dom.podStatus = document.getElementById("pod-status");
@@ -62,6 +86,111 @@ function queryDom() {
   dom.reconciliationAlerts = document.getElementById("reconciliation-alerts");
   dom.podFileInput = document.getElementById("pod-file");
   dom.podPreview = document.getElementById("pod-preview");
+}
+
+function refreshCopilotReport() {
+  return {
+    intakeDraft: state.intakeDraft,
+    validatedRequest: state.validatedRequest,
+    decisionSupport: state.decisionSupport,
+    selectedCarrier: getSelectedCarrier(),
+    proofDraft: state.proofDraft,
+    reconciliation: state.reconciliation,
+  };
+}
+
+function runtimeLabel(runtime) {
+  if (!runtime) {
+    return AI_RUNTIME_MODE;
+  }
+
+  if (runtime.model) {
+    return `${runtime.mode} (${runtime.provider}:${runtime.model})`;
+  }
+
+  return `${runtime.mode} (${runtime.provider})`;
+}
+
+function escapeHtml(value = "") {
+  return String(value)
+    .replaceAll("&", "&amp;")
+    .replaceAll("<", "&lt;")
+    .replaceAll(">", "&gt;")
+    .replaceAll('"', "&quot;");
+}
+
+function copilotSignature(payload) {
+  return JSON.stringify({
+    rawText: payload.intakeDraft?.rawText ?? "",
+    validatedRequest: payload.validatedRequest,
+    selectedCarrierId: payload.selectedCarrier?.id ?? "",
+    proofText: payload.proofDraft?.rawText ?? "",
+    reconciliationStatus: payload.reconciliation?.status ?? "",
+    reconciliationAlerts: payload.reconciliation?.alerts ?? [],
+  });
+}
+
+function paintCopilotReport(report) {
+  state.copilotReport = report;
+
+  setBanner(
+    dom.copilotStatus,
+    `Copilote IA ${report.provider}. Score de confiance operationnelle: ${report.risk.score}/100 - ${report.risk.label}.`,
+    report.risk.tone
+  );
+
+  dom.copilotSummary.innerHTML = report.summary.map((item) => `<li>${item}</li>`).join("");
+  dom.copilotQuestions.innerHTML = report.questions.length
+    ? report.questions.map((item) => `<li>${item}</li>`).join("")
+    : "<li>Aucune question bloquante a poser au client.</li>";
+  dom.copilotRecommendation.innerHTML = report.recommendation.map((item) => `<li>${item}</li>`).join("");
+  dom.copilotMessage.value = report.customerMessage;
+  dom.impactGrid.innerHTML = report.businessImpact
+    .map(
+      (item) => `
+        <article class="impact-card">
+          <span class="insight-label">${item.label}</span>
+          <strong>${item.value}</strong>
+          <p>${item.note}</p>
+        </article>
+      `
+    )
+    .join("");
+  dom.aiPostureGrid.innerHTML = report.aiPosture
+    .map(
+      (item) => `
+        <article class="impact-card">
+          <span class="insight-label">${item.label}</span>
+          <strong>${item.value}</strong>
+          <p>${item.note}</p>
+        </article>
+      `
+    )
+    .join("");
+  dom.copilotProof.innerHTML = report.investorProof.map((item) => `<span class="chip">${item}</span>`).join("");
+}
+
+function renderCopilotReport() {
+  const payload = refreshCopilotReport();
+  const signature = copilotSignature(payload);
+
+  if (state.copilotReport && state.copilotSignature === signature) {
+    paintCopilotReport(state.copilotReport);
+    return;
+  }
+
+  state.copilotSignature = signature;
+  const fallbackReport = buildCopilotReport(payload);
+  paintCopilotReport(fallbackReport);
+
+  const renderToken = ++state.copilotRenderToken;
+  generateCopilotReport(payload).then((report) => {
+    if (renderToken !== state.copilotRenderToken || state.copilotSignature !== signature) {
+      return;
+    }
+
+    paintCopilotReport(report);
+  });
 }
 
 function populateSelect(selectId, values, labelMap = null) {
@@ -191,12 +320,13 @@ function renderIntakeDraft() {
 
   setBanner(
     dom.intakeOverview,
-    `Mode IA: ${AI_RUNTIME_MODE}. Champs detectes: ${7 - draft.missingFields.length}/7. Champs critiques manquants: ${draft.missingFields.length}.`,
+    `Mode IA: ${runtimeLabel(state.intakeRuntime)}. Champs detectes: ${7 - draft.missingFields.length}/7. Champs critiques manquants: ${draft.missingFields.length}.`,
     tone
   );
   renderAlerts(dom.intakeAlerts, draft.alerts, "Aucune alerte sur le texte brut.");
   renderMissingFields(draft);
   updateFieldBadges();
+  renderCopilotReport();
 }
 
 function getSelectedCarrier() {
@@ -223,6 +353,7 @@ function renderDecisionEngine() {
     dom.selectedCarrierNote.textContent = "";
     setBanner(dom.decisionStatus, "Le moteur de decision est en attente d'une demande validee.", "muted");
     renderKpis();
+    renderCopilotReport();
     return;
   }
 
@@ -318,6 +449,7 @@ function renderDecisionEngine() {
 
   dom.decisionLog.innerHTML = decisionSupport.decisionLog.map((item) => `<li>${item}</li>`).join("");
   renderKpis(selectedMatch);
+  renderCopilotReport();
 }
 
 function renderKpis(selectedMatch = null) {
@@ -357,12 +489,13 @@ function renderProofDraft() {
       "muted"
     );
     renderAlerts(dom.reconciliationAlerts, [], "Aucune alerte de reconciliation.");
+    renderCopilotReport();
     return;
   }
 
   setBanner(
     dom.podStatus,
-    `Document analyse via ${AI_RUNTIME_MODE}. Champs critiques detectes: ${Object.values(
+    `Document analyse via ${runtimeLabel(state.documentRuntime)}. Champs critiques detectes: ${Object.values(
       state.proofDraft.confidenceByField
     ).filter((value) => value >= 0.8).length}.`,
     "success"
@@ -411,6 +544,7 @@ function renderProofDraft() {
       "warning"
     );
     renderAlerts(dom.reconciliationAlerts, [], "Aucune alerte de reconciliation.");
+    renderCopilotReport();
     return;
   }
 
@@ -430,6 +564,46 @@ function renderProofDraft() {
 
   setBanner(dom.reconciliationStatus, label, tone);
   renderAlerts(dom.reconciliationAlerts, state.reconciliation.alerts, "Aucune incoherence detectee.");
+  renderCopilotReport();
+}
+
+function renderEvaluationEvidence() {
+  const evaluation = buildEvaluationSummary();
+  dom.evaluationStrip.innerHTML = evaluation.headline
+    .map(
+      (item) => `
+        <article class="kpi-card">
+          <span class="metric-label">Preuve POC</span>
+          <strong>${item}</strong>
+        </article>
+      `
+    )
+    .join("");
+  dom.evaluationDetails.innerHTML = [
+    ...evaluation.intake.details.map((detail) => ({
+      type: "Intake",
+      name: detail.name,
+      status: `${detail.missingFields.length} manquant(s), ${detail.alertCount} alerte(s)`,
+      passed: true,
+    })),
+    ...evaluation.documents.details.map((detail) => ({
+      type: "Document",
+      name: detail.name,
+      status: `${detail.actualStatus}, ${detail.alertCount} alerte(s)`,
+      passed: detail.passed,
+    })),
+  ]
+    .map(
+      (detail) => `
+        <tr>
+          <td>${detail.type}</td>
+          <td>${detail.name}</td>
+          <td>${detail.status}</td>
+          <td><span class="pill ${detail.passed ? "pill-selected" : "pill-soft"}">${detail.passed ? "OK" : "A revoir"}</span></td>
+        </tr>
+      `
+    )
+    .join("");
 }
 
 function renderCarrierTable() {
@@ -461,9 +635,11 @@ function persistDemoState() {
 async function analyzeRawMessage(text) {
   state.rawShipmentText = text.trim();
   dom.rawShipmentText.value = state.rawShipmentText;
+  setBanner(dom.intakeOverview, "Analyse IA de la demande en cours...", "muted");
 
-  const { result } = await normalizeShipmentText(state.rawShipmentText);
+  const { result, runtime } = await normalizeShipmentText(state.rawShipmentText);
   state.intakeDraft = result;
+  state.intakeRuntime = runtime;
 
   writeStructuredForm({
     ...result,
@@ -511,8 +687,9 @@ async function analyzeProofText(text) {
   state.podRawText = text.trim();
   dom.ocrText.value = state.podRawText;
 
-  const { result } = await extractDocumentFields(state.podRawText);
+  const { result, runtime } = await extractDocumentFields(state.podRawText);
   state.proofDraft = result;
+  state.documentRuntime = runtime;
   refreshReconciliation();
   renderProofDraft();
   persistDemoState();
@@ -562,7 +739,7 @@ async function loadInitialScenario() {
   }
 }
 
-function handleFilePreview(event) {
+async function handleFilePreview(event) {
   const [file] = event.target.files ?? [];
 
   if (!file) {
@@ -578,9 +755,27 @@ function handleFilePreview(event) {
 
   const reader = new FileReader();
   reader.onload = () => {
-    dom.podPreview.innerHTML = `<img src="${reader.result}" alt="Apercu de la preuve de livraison" />`;
+    dom.podPreview.innerHTML = `
+      <img src="${reader.result}" alt="Apercu de la preuve de livraison" />
+      <p>OCR local en cours sur ${escapeHtml(file.name)}...</p>
+    `;
   };
   reader.readAsDataURL(file);
+
+  const { text, runtime } = await extractTextFromDocumentImage(file);
+  state.ocrRuntime = runtime;
+
+  if (!text) {
+    dom.podPreview.innerHTML = `
+      <span>Fichier charge: ${escapeHtml(file.name)}. ${escapeHtml(runtime.reason ?? "OCR local indisponible.")} Collez un texte OCR brut pour continuer.</span>
+    `;
+    return;
+  }
+
+  dom.podPreview.innerHTML = `
+    <span>OCR local ${escapeHtml(runtime.provider)} termine pour ${escapeHtml(file.name)}.</span>
+  `;
+  await analyzeProofText(text);
 }
 
 function bindEvents() {
@@ -649,9 +844,11 @@ export async function bootstrapApp() {
   populateSelect("structured-vehicleType", vehicleLexicon.options, vehicleLabels);
   populateSelect("structured-urgency", urgencyLexicon.options, urgencyLabels);
   renderCarrierTable();
+  renderEvaluationEvidence();
   bindEvents();
   await loadInitialScenario();
   renderIntakeDraft();
   renderDecisionEngine();
   renderProofDraft();
+  renderCopilotReport();
 }

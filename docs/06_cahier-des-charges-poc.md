@@ -2,13 +2,14 @@
 
 ## 1. Objet
 
-Ce POC doit demontrer qu'un `assistant d'exploitation IA offline-first` peut :
+Ce POC doit demontrer qu'un `assistant d'exploitation IA hybride` peut :
 
 - recevoir une demande de transport au format libre,
 - l'extraire en champs logistiques structures avec un niveau de confiance,
 - laisser un humain corriger puis valider la demande,
 - proposer un matching transporteur explicable,
 - lire une preuve de livraison textuelle,
+- tenter un OCR image local quand le serveur Node et Tesseract sont disponibles,
 - comparer la preuve a la demande pour signaler les ecarts.
 
 ## 2. Perimetre fonctionnel
@@ -17,17 +18,20 @@ Ce POC doit demontrer qu'un `assistant d'exploitation IA offline-first` peut :
 
 - page unique de demonstration,
 - parser local de demande brute,
+- extraction LLM optionnelle de demande brute,
+- generation LLM optionnelle du copilote,
 - formulaire structure avec badges de confiance,
 - moteur de matching avec score breakdown,
 - fourchette tarifaire indicative,
 - estimation carbone de demonstration,
 - lecture d'une preuve de livraison via texte OCR brut,
+- OCR image local optionnel via Tesseract,
 - reconciliation documentaire,
 - memorisation du dernier scenario via `localStorage`.
 
 ### Exclu
 
-- backend obligatoire,
+- backend produit complet,
 - paiement,
 - geolocalisation temps reel,
 - OCR image comme prerequis,
@@ -53,9 +57,18 @@ Ce POC doit demontrer qu'un `assistant d'exploitation IA offline-first` peut :
 
 ### Intake intelligent
 
-- l'extraction utilise des dictionnaires et des regex,
+- l'extraction utilise un LLM si `OPENAI_API_KEY` est configure,
+- les sorties du LLM sont normalisees localement,
+- les dictionnaires et regex restent le fallback de demonstration,
 - si un champ reste ambigu, il doit remonter en `manquant` ou en `alerte`,
 - le systeme ne doit pas inventer une route, une date ou un tonnage.
+
+### Copilote IA
+
+- le copilote genere une synthese, des questions, un raisonnement de recommandation et un message client,
+- la generation peut venir d'un LLM reel,
+- le score de risque, l'impact business et les garde-fous restent calcules localement,
+- le fallback local doit conserver la demo jouable sans internet.
 
 ### Matching
 
@@ -82,7 +95,18 @@ Ce POC doit demontrer qu'un `assistant d'exploitation IA offline-first` peut :
 
 ## 6. Ecran attendu
 
-Le POC doit rester `single-page` avec quatre blocs :
+Le POC doit rester `single-page` avec un panneau central de copilote IA et quatre blocs metier :
+
+### Panneau central : Copilote IA
+
+- synthese operationnelle,
+- score de confiance operationnelle,
+- questions a poser au client,
+- justification de la recommandation,
+- message client genere,
+- preuves mesurables du POC,
+- impact business estime,
+- posture IA defendable.
 
 ### Bloc 1 : Demande brute
 
@@ -112,6 +136,7 @@ Le POC doit rester `single-page` avec quatre blocs :
 ### Bloc 4 : Preuve de livraison
 
 - apercu image facultatif,
+- tentative OCR locale sur image si disponible,
 - zone de texte OCR brut,
 - extraction des champs,
 - statut de reconciliation et alertes.
@@ -123,9 +148,13 @@ Le POC doit rester `single-page` avec quatre blocs :
 - un message incomplet ou ambigu remonte des manques et des alertes explicites,
 - une demande validee produit au moins une suggestion compatible,
 - l'utilisateur comprend pourquoi un transporteur est mieux classe,
-- la preuve de livraison peut etre lue sans infrastructure externe,
+- le copilote IA genere une synthese, des questions client et un message exploitable,
+- le mode LLM peut etre active sans exposer la cle API dans le navigateur,
+- le POC affiche une estimation d'impact business et la prochaine action recommandee,
+- la preuve de livraison peut etre lue sans infrastructure externe via texte OCR brut,
+- l'OCR image reste optionnel et ne bloque pas le scenario,
 - un ecart majeur entre demande et preuve est detecte.
 
 ## 8. Livrable technique dans ce depot
 
-Le dossier `poc/` constitue la version V2 du livrable technique.
+Le dossier `poc/` constitue la version V3 du livrable technique.

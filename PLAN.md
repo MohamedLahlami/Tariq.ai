@@ -2,11 +2,12 @@
 
 ## Resume
 
-- La direction la plus faisable pour la demo n'est pas une marketplace complete, mais un `assistant d'exploitation IA offline-first`.
-- Le POC doit rester `single-page`, `sans backend obligatoire`, `sans dependance API critique`, pour garantir une demonstration stable.
+- La direction la plus faisable pour la demo n'est pas une marketplace complete, mais un `assistant d'exploitation IA hybride`.
+- Le POC doit rester `single-page`, avec `serveur IA optionnel`, `sans dependance API critique`, pour garantir une demonstration stable.
 - L'IA visible sera portee par deux moments forts :
   - `intake intelligent` sur une demande libre,
-  - `lecture et reconciliation documentaire` sur une preuve de livraison.
+  - `lecture et reconciliation documentaire` sur une preuve de livraison,
+  - `generation copilote` avec LLM quand une cle API est configuree.
 - Le matching, la tarification et le carbone restent importants, mais comme `decision support explicable`, pas comme promesse de prediction industrielle.
 
 ## Direction produit retenue
@@ -19,7 +20,7 @@
   5. une preuve de livraison est analysee puis comparee a la demande pour detecter les ecarts.
 - Garder la langue `francais d'abord`.
 - Ne pas poursuivre dans cette iteration :
-  - backend obligatoire,
+  - backend produit complet,
   - paiement,
   - GPS temps reel,
   - vraie OCR image comme prerequis,
@@ -29,6 +30,7 @@
 
 - `Repositionnement produit` : presenter Tariq.ai comme un assistant ops web qui structure l'information et assiste la decision sans pretendre automatiser tout le transport.
 - `Implementation POC` : construire une page unique avec quatre blocs :
+  - `Copilote IA`
   - `Demande brute`
   - `Demande structuree`
   - `Decision engine`
@@ -38,7 +40,7 @@
   - dictionnaires de villes, vehicules et urgences,
   - regex et regles de normalisation,
   - extraction conservative,
-  - adapters optionnels pour une future API LLM ou OCR sans les rendre bloquants.
+  - endpoints reels pour API LLM et OCR local sans les rendre bloquants.
 - `Moteur de decision` :
   - filtres durs sur vehicule, capacite et couverture,
   - bonus de score lisibles,
@@ -46,9 +48,12 @@
   - prix indicatif et estimation carbone documentes.
 - `Lecture documentaire` :
   - extraction du numero de document, des lieux, de la date, du transporteur, de la quantite et du statut,
+  - OCR image local optionnel via Tesseract si le serveur Node est lance,
   - comparaison avec la demande validee et le transporteur retenu,
   - rendu simple : `conforme`, `a verifier`, `incoherent`.
-- `Dossier documentaire` : maintenir le business plan, la creation de societe au Maroc, la conformite CNDP, les procedures operatoires et le rapport projet en coherence avec ce POC recentre.
+- `Impact investisseur` : afficher dans le POC le temps gagne, la qualite de la demande, le cout indicatif, le risque documentaire et la prochaine action.
+- `Dossier documentaire` : maintenir le business plan, la creation de societe au Maroc, la conformite CNDP, les procedures operatoires, le rapport projet et le pitch investisseur en coherence avec ce POC recentre.
+- `Mode IA reelle` : lancer `node poc/server.mjs` avec `OPENAI_API_KEY` pour activer l'extraction LLM et la generation du copilote.
 
 ## Strategie IA et regles de pivot
 
@@ -62,7 +67,7 @@
   - entraine sur donnees synthetiques ou annotees en interne.
 - Regles de pivot obligatoires :
   - si l'OCR image locale devient lourde ou instable, rester sur `image preview + texte OCR brut`,
-  - si une integration API ajoute latence, cout ou risque de panne, la laisser hors chemin critique,
+  - si une integration API ajoute latence, cout ou risque de panne, laisser le fallback local hors chemin critique,
   - si la structure du code devient trop complexe, garder une architecture simple mais modulaire,
   - si le matching parait trop abstrait pour le jury, remettre l'accent sur `message brut -> demande exploitable` et `document brut -> preuve controlee`.
 
@@ -90,13 +95,14 @@
 - `Acceptance demo`
   - la demo doit pouvoir etre jouee de bout en bout en moins de 3 minutes,
   - l'utilisateur doit comprendre ou l'IA intervient et ou l'humain valide,
-  - aucun element critique ne doit dependre d'une API externe.
+  - aucun element critique ne doit dependre d'une API externe sans fallback.
 
 ## Hypotheses verrouillees
 
 - `Assistant ops web` retenu comme forme du POC.
-- `Offline-first` retenu comme mode d'execution.
+- `Hybride IA reelle + fallback offline-first` retenu comme mode d'execution.
 - `Francais d'abord` retenu pour les entrees.
 - Les deux moments IA retenus sont `intake + documents`; le matching reste la consequence visible de cette structuration.
+- Le copilote IA devient le point central de demonstration : synthese, questions client, risque, recommandation, impact business et message client.
 - La preuve de livraison image n'est pas un prerequis de succes.
 - La tarification reste indicative, le matching reste une aide a la decision et toute validation finale reste humaine.

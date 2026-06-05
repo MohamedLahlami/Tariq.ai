@@ -1,9 +1,13 @@
 import assert from "node:assert/strict";
 
+import { buildCopilotReport } from "./copilot.mjs";
 import { samplePodTexts, sampleRawMessages } from "./data.mjs";
 import { parseProofOfDelivery, reconcileProofWithRequest } from "./document-parser.mjs";
+import { buildEvaluationSummary, intakeEvaluationCases } from "./evaluation.mjs";
 import { buildShipmentRequest, parseShipmentIntake } from "./intake-parser.mjs";
 import { analyzeShipmentRequest } from "./matching-engine.mjs";
+import { normalizeShipmentText } from "./ai-adapter.mjs";
+import { normalizeAiCopilotReport, normalizeAiIntakeDraft } from "./server.mjs";
 
 function testIntakeExtraction() {
   const draft = parseShipmentIntake(sampleRawMessages.complete);
@@ -26,6 +30,13 @@ function testAmbiguousExtraction() {
   assert.equal(draft.vehicleType, null);
   assert.equal(draft.tonnage, null);
   assert.ok(draft.alerts.length >= 2);
+}
+
+function testExplicitDateOverridesRelativeDate() {
+  const draft = parseShipmentIntake(
+    "Besoin demain 2026-04-13 d'un camion frigorifique pour 14 tonnes depart Agadir vers Casablanca."
+  );
+  assert.equal(draft.shipmentDate, "2026-04-13");
 }
 
 function testMatching() {
@@ -51,10 +62,107 @@ function testDocumentReconciliation() {
   assert.ok(mismatchCheck.alerts.length >= 2);
 }
 
+function testCopilotReport() {
+  const intakeDraft = parseShipmentIntake(sampleRawMessages.complete);
+  const request = buildShipmentRequest(intakeDraft);
+  const analysis = analyzeShipmentRequest(request);
+  const selectedCarrier = analysis.compatibleMatches[0].carrier;
+  const proofDraft = parseProofOfDelivery(samplePodTexts.conform);
+  const reconciliation = reconcileProofWithRequest(proofDraft, request, selectedCarrier);
+
+  const report = buildCopilotReport({
+    intakeDraft,
+    validatedRequest: request,
+    decisionSupport: analysis,
+    selectedCarrier,
+    proofDraft,
+    reconciliation,
+  });
+
+  assert.equal(report.risk.tone, "success");
+  assert.ok(report.customerMessage.includes(selectedCarrier.company));
+  assert.ok(report.businessImpact.some((item) => item.label === "Temps operationnel estime"));
+  assert.ok(report.aiPosture.some((item) => item.value === "Human-in-the-loop"));
+  assert.ok(report.investorProof.length >= 3);
+}
+
+function testEvaluationSummary() {
+  const summary = buildEvaluationSummary();
+  assert.equal(summary.intake.correctFields, summary.intake.assertedFields);
+  assert.equal(summary.documents.correctStatuses, summary.documents.cases);
+  assert.ok(intakeEvaluationCases.length >= 10);
+  assert.ok(summary.intake.details.length + summary.documents.details.length >= 15);
+}
+
+function testAiIntakeNormalization() {
+  const fallback = parseShipmentIntake(sampleRawMessages.complete);
+  const normalized = normalizeAiIntakeDraft(
+    sampleRawMessages.complete,
+    {
+      origin: "casa",
+      destination: "Agadir",
+      vehicleType: "frigo",
+      shipmentDate: "13/04/2026",
+      tonnage: "14",
+      cargoDescription: "produits frais",
+      urgency: "tres urgent",
+      confidenceByField: {
+        origin: 0.9,
+        destination: 0.8,
+        vehicleType: 0.85,
+        shipmentDate: 0.8,
+        tonnage: 0.9,
+      },
+      alerts: [{ field: "route", message: "Verifier le sens de la route.", severity: "medium" }],
+    },
+    fallback
+  );
+
+  assert.equal(normalized.origin, "Casablanca");
+  assert.equal(normalized.destination, "Agadir");
+  assert.equal(normalized.vehicleType, "frigorifique");
+  assert.equal(normalized.shipmentDate, "2026-04-13");
+  assert.equal(normalized.tonnage, 14);
+  assert.equal(normalized.urgency, "critique");
+  assert.ok(normalized.alerts.some((alert) => alert.field === "route"));
+}
+
+function testAiCopilotNormalization() {
+  const fallback = buildCopilotReport({});
+  const report = normalizeAiCopilotReport(
+    {
+      summary: ["Synthese IA"],
+      questions: ["Question IA ?"],
+      recommendation: ["Raison IA"],
+      customerMessage: "Bonjour, message genere par modele.",
+    },
+    fallback
+  );
+
+  assert.equal(report.mode, "real-ai");
+  assert.ok(report.provider.includes(":"));
+  assert.deepEqual(report.summary, ["Synthese IA"]);
+  assert.equal(report.customerMessage, "Bonjour, message genere par modele.");
+  assert.ok(report.aiPosture.some((item) => item.value === "LLM reel branche"));
+}
+
+async function testBrowserAdapterFallback() {
+  const { result, runtime } = await normalizeShipmentText(sampleRawMessages.complete);
+  assert.equal(runtime.poweredBy, "local");
+  assert.equal(result.origin, "Agadir");
+  assert.equal(result.destination, "Casablanca");
+}
+
 testIntakeExtraction();
 testIncompleteExtraction();
 testAmbiguousExtraction();
+testExplicitDateOverridesRelativeDate();
 testMatching();
 testDocumentReconciliation();
+testCopilotReport();
+testEvaluationSummary();
+testAiIntakeNormalization();
+testAiCopilotNormalization();
+await testBrowserAdapterFallback();
 
 console.log("All Tariq.ai POC tests passed.");

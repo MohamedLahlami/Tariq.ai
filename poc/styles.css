@@ -135,7 +135,8 @@ body {
 
 .metric-card,
 .panel,
-.insight-card {
+.insight-card,
+.copilot-card {
   backdrop-filter: blur(16px);
   background: var(--panel);
   border: 1px solid var(--border);
@@ -195,6 +196,55 @@ body {
   margin: 0 0 16px;
   color: var(--muted);
   line-height: 1.6;
+}
+
+.copilot-panel {
+  margin-bottom: 18px;
+}
+
+.copilot-grid,
+.impact-grid {
+  display: grid;
+  gap: 14px;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  margin-top: 16px;
+}
+
+.copilot-card,
+.impact-card {
+  border-radius: 20px;
+  padding: 18px;
+}
+
+.copilot-card h3,
+.impact-card h3 {
+  margin: 0 0 10px;
+}
+
+.impact-card {
+  border: 1px solid var(--border);
+  background: var(--panel-soft);
+}
+
+.impact-card strong {
+  display: block;
+  margin-top: 8px;
+  font-size: 1.12rem;
+}
+
+.impact-card p {
+  margin: 10px 0 0;
+  color: var(--muted);
+  line-height: 1.5;
+}
+
+.copilot-card-wide {
+  grid-column: 1 / -1;
+}
+
+#copilot-message {
+  min-height: 128px;
+  background: rgba(252, 250, 247, 0.96);
 }
 
 .field-block {
@@ -647,6 +697,8 @@ thead th {
   .workflow-grid,
   .hero-metrics,
   .insight-grid,
+  .copilot-grid,
+  .impact-grid,
   .kpi-strip,
   .field-card-grid {
     grid-template-columns: 1fr;
