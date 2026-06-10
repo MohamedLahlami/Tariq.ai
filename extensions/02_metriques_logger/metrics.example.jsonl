@@ -1,0 +1,3 @@
+{"timestamp":"2026-06-11T00:00:00.000Z","name":"extraction_completeness_rate","value":0.86,"context":{"scenario":"demo"}}
+{"timestamp":"2026-06-11T00:00:01.000Z","name":"avg_match_score","value":0.82,"context":{"corridor":"Casablanca-Agadir"}}
+

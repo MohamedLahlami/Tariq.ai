@@ -1,0 +1,15 @@
+{
+  "document_type": "preuve_livraison",
+  "fields": [
+    { "name": "signature", "type": "region", "required": true },
+    { "name": "date_livraison", "type": "date", "required": true },
+    { "name": "nom_destinataire", "type": "text", "required": true },
+    { "name": "quantite_recue", "type": "quantity", "required": true },
+    { "name": "statut_livraison", "type": "text", "required": true }
+  ],
+  "output_example": {
+    "date_livraison": { "value": "2026-04-13", "confidence": 0.91 },
+    "quantite_recue": { "value": "14 tonnes", "confidence": 0.88 }
+  }
+}
+

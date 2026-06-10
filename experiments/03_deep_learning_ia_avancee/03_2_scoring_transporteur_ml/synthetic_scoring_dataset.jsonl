@@ -1,0 +1,5 @@
+﻿{"operation_id":"op_1","distance_km":581,"vehicle_match":1,"delay_ratio":0.86,"punctuality":0.98,"empty_return_rate":0.38,"high_season":1,"target_score":1}
+{"operation_id":"op_2","distance_km":753,"vehicle_match":0,"delay_ratio":1.48,"punctuality":0.91,"empty_return_rate":0.42,"high_season":1,"target_score":1}
+{"operation_id":"op_3","distance_km":250,"vehicle_match":1,"delay_ratio":1.31,"punctuality":0.94,"empty_return_rate":0.43,"high_season":0,"target_score":1}
+{"operation_id":"op_4","distance_km":754,"vehicle_match":1,"delay_ratio":1.38,"punctuality":0.94,"empty_return_rate":0.29,"high_season":0,"target_score":1}
+{"operation_id":"op_5","distance_km":612,"vehicle_match":1,"delay_ratio":1.39,"punctuality":0.85,"empty_return_rate":0.09,"high_season":1,"target_score":1}

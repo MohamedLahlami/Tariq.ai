@@ -1,0 +1,22 @@
+{
+  "version": "0.1",
+  "description": "Dictionnaire Darija local pour experimenter un fallback autonome.",
+  "villes": {
+    "casa": "Casablanca",
+    "casablanca": "Casablanca",
+    "agadir": "Agadir",
+    "marrakech": "Marrakech",
+    "rabat": "Rabat"
+  },
+  "vehicules": {
+    "camion": "camion",
+    "semi": "semi-remorque",
+    "frigo": "camion frigorifique"
+  },
+  "urgence": {
+    "urgent": true,
+    "lyoum": true,
+    "ghdda": true
+  }
+}
+

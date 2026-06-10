@@ -1,0 +1,22 @@
+{
+  "version": "0.1",
+  "description": "Scores simules et autonomes pour enrichir les profils transporteurs sans modifier le POC principal.",
+  "transporteurs": [
+    {
+      "id": "TRK-001",
+      "corridor": "Casablanca-Agadir",
+      "ponctualite_historique": 0.92,
+      "taux_litige": 0.03,
+      "taux_retour_vide": 0.18,
+      "score_fiabilite": 0.87
+    },
+    {
+      "id": "TRK-006",
+      "corridor": "Casablanca-Agadir",
+      "ponctualite_historique": 0.84,
+      "taux_litige": 0.06,
+      "taux_retour_vide": 0.24,
+      "score_fiabilite": 0.78
+    }
+  ]
+}
