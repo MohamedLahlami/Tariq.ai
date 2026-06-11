@@ -1,0 +1,10 @@
+{
+  "POLL_INTERVAL_SEC": 30,
+  "CORRIDOR_PILOT": ["Casablanca", "Agadir"],
+  "CONFIDENCE_THRESHOLD_AUTO": 0.8,
+  "CONFIDENCE_THRESHOLD_SUGGEST": 0.6,
+  "OCR_ENGINE": "tesseract",
+  "NOTIFY_AUTO": false,
+  "LOG_LEVEL": "info",
+  "POC_API_BASE": "http://localhost:3000"
+}

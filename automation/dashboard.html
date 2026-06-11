@@ -1,0 +1,303 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Tariq.ai Automation Monitor</title>
+  <style>
+    :root {
+      color-scheme: light;
+      --bg: #f7f7f4;
+      --panel: #ffffff;
+      --ink: #1f2933;
+      --muted: #667085;
+      --line: #d8ded8;
+      --green: #1f8a5b;
+      --blue: #2563a8;
+      --red: #b42318;
+      --amber: #b7791f;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      font-family: Arial, Helvetica, sans-serif;
+      background: var(--bg);
+      color: var(--ink);
+    }
+
+    main {
+      width: min(1120px, calc(100% - 32px));
+      margin: 0 auto;
+      padding: 28px 0;
+    }
+
+    header {
+      display: flex;
+      justify-content: space-between;
+      gap: 20px;
+      align-items: flex-end;
+      margin-bottom: 22px;
+      border-bottom: 1px solid var(--line);
+      padding-bottom: 16px;
+    }
+
+    h1 {
+      margin: 0 0 6px;
+      font-size: 28px;
+      line-height: 1.15;
+      letter-spacing: 0;
+    }
+
+    .subtitle,
+    .stamp {
+      color: var(--muted);
+      font-size: 14px;
+    }
+
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 12px;
+    }
+
+    .metric {
+      background: var(--panel);
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      padding: 16px;
+      min-height: 116px;
+    }
+
+    .label {
+      color: var(--muted);
+      font-size: 13px;
+      line-height: 1.3;
+    }
+
+    .value {
+      margin-top: 12px;
+      font-size: 34px;
+      line-height: 1;
+      font-weight: 700;
+    }
+
+    .value.green {
+      color: var(--green);
+    }
+
+    .value.blue {
+      color: var(--blue);
+    }
+
+    .value.red {
+      color: var(--red);
+    }
+
+    .value.amber {
+      color: var(--amber);
+    }
+
+    .section {
+      margin-top: 18px;
+      background: var(--panel);
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      overflow: hidden;
+    }
+
+    .section h2 {
+      margin: 0;
+      padding: 14px 16px;
+      font-size: 17px;
+      border-bottom: 1px solid var(--line);
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 14px;
+    }
+
+    th,
+    td {
+      text-align: left;
+      padding: 12px 16px;
+      border-bottom: 1px solid var(--line);
+      white-space: nowrap;
+    }
+
+    th {
+      color: var(--muted);
+      font-weight: 600;
+      background: #fbfbf9;
+    }
+
+    tr:last-child td {
+      border-bottom: 0;
+    }
+
+    .empty {
+      padding: 20px 16px;
+      color: var(--muted);
+    }
+
+    @media (max-width: 800px) {
+      header {
+        display: block;
+      }
+
+      .stamp {
+        margin-top: 10px;
+      }
+
+      .grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+
+      .section {
+        overflow-x: auto;
+      }
+    }
+
+    @media (max-width: 520px) {
+      main {
+        width: min(100% - 20px, 1120px);
+      }
+
+      .grid {
+        grid-template-columns: 1fr;
+      }
+    }
+  </style>
+</head>
+<body>
+  <main>
+    <header>
+      <div>
+        <h1>Tariq.ai Automation Monitor</h1>
+        <div class="subtitle">Supervision des wrappers externes, sans modification du POC.</div>
+      </div>
+      <div class="stamp" id="last-refresh">Chargement...</div>
+    </header>
+
+    <section class="grid" aria-label="Indicateurs">
+      <div class="metric">
+        <div class="label">Demandes traitees / heure</div>
+        <div class="value blue" id="processed-hour">0</div>
+      </div>
+      <div class="metric">
+        <div class="label">Taux auto</div>
+        <div class="value green" id="auto-rate">0%</div>
+      </div>
+      <div class="metric">
+        <div class="label">Taux humain</div>
+        <div class="value amber" id="human-rate">0%</div>
+      </div>
+      <div class="metric">
+        <div class="label">Anomalies POD</div>
+        <div class="value red" id="pod-anomalies">0</div>
+      </div>
+    </section>
+
+    <section class="section">
+      <h2>Derniers cycles</h2>
+      <div id="table-wrap"></div>
+    </section>
+  </main>
+
+  <script>
+    const metricsUrl = "logs/metrics.jsonl";
+    const formatter = new Intl.DateTimeFormat("fr-FR", {
+      hour: "2-digit",
+      minute: "2-digit",
+      second: "2-digit"
+    });
+
+    function parseJsonLines(text) {
+      return text
+        .split(/\r?\n/)
+        .map((line) => line.trim())
+        .filter(Boolean)
+        .map((line) => {
+          try {
+            return JSON.parse(line);
+          } catch {
+            return null;
+          }
+        })
+        .filter(Boolean);
+    }
+
+    function percent(value) {
+      return `${Math.round((Number(value) || 0) * 100)}%`;
+    }
+
+    function renderTable(rows) {
+      if (!rows.length) {
+        return '<div class="empty">Aucune metrique pour le moment. Lancez <code>node automation/orchestrator.js --once</code>.</div>';
+      }
+
+      return `
+        <table>
+          <thead>
+            <tr>
+              <th>Cycle</th>
+              <th>Traitees</th>
+              <th>Auto</th>
+              <th>Humain</th>
+              <th>Anomalies POD</th>
+              <th>Duree</th>
+            </tr>
+          </thead>
+          <tbody>
+            ${rows.slice(-8).reverse().map((row) => `
+              <tr>
+                <td>${new Date(row.at).toLocaleString("fr-FR")}</td>
+                <td>${row.processed_total || 0}</td>
+                <td>${percent(row.auto_match_rate)}</td>
+                <td>${percent(row.human_review_rate)}</td>
+                <td>${row.pod_anomalies || 0}</td>
+                <td>${row.duration_ms || 0} ms</td>
+              </tr>
+            `).join("")}
+          </tbody>
+        </table>
+      `;
+    }
+
+    async function refresh() {
+      try {
+        const response = await fetch(`${metricsUrl}?t=${Date.now()}`, { cache: "no-store" });
+        if (!response.ok) {
+          throw new Error(`HTTP ${response.status}`);
+        }
+        const rows = parseJsonLines(await response.text());
+        const now = Date.now();
+        const oneHourAgo = now - 60 * 60 * 1000;
+        const recent = rows.filter((row) => new Date(row.at).getTime() >= oneHourAgo);
+        const latest = rows[rows.length - 1] || {};
+        const processedHour = recent.reduce((sum, row) => sum + (row.processed_total || 0), 0);
+
+        document.getElementById("processed-hour").textContent = processedHour;
+        document.getElementById("auto-rate").textContent = percent(latest.auto_match_rate);
+        document.getElementById("human-rate").textContent = percent(latest.human_review_rate);
+        document.getElementById("pod-anomalies").textContent = latest.pod_anomalies || 0;
+        document.getElementById("table-wrap").innerHTML = renderTable(rows);
+        document.getElementById("last-refresh").textContent = `Dernier refresh ${formatter.format(new Date())}`;
+      } catch (error) {
+        document.getElementById("table-wrap").innerHTML =
+          `<div class="empty">Metrics indisponibles: ${error.message}. Servir le dossier automation via HTTP local pour la demo.</div>`;
+        document.getElementById("last-refresh").textContent = `Erreur ${formatter.format(new Date())}`;
+      }
+    }
+
+    refresh();
+    setInterval(refresh, 30000);
+  </script>
+</body>
+</html>
