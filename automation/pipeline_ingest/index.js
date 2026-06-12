@@ -17,18 +17,19 @@ function fallbackExtract(rawText) {
   const cities = [...rawText.matchAll(cityPattern)].map((match) => match[1]);
   const tonnage = rawText.match(/(\d+(?:[.,]\d+)?)\s*(?:t|tonnes?|tonnage)/i);
   const date = rawText.match(/\b(20\d{2}-\d{2}-\d{2}|\d{1,2}[/-]\d{1,2}[/-]20\d{2})\b/);
-  const vehicle = rawText.match(/\b(frigo|frigorifique|fourgon|plateau|bache|bachee|tautliner|camion|semi-remorque)\b/i);
-  const vehicleMap = {
-    frigo: "frigorifique",
-    frigorifique: "frigorifique",
-    fourgon: "fourgon",
-    plateau: "plateau",
-    bache: "bache",
-    bachee: "bache",
-    tautliner: "bache",
-    camion: "bache",
-    "semi-remorque": "bache",
-  };
+  const normalized = rawText
+    .toLowerCase()
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "");
+  const vehicleRules = [
+    { pattern: /\b(camion\s+)?(frigo|frigorifique|reefer)\b/i, value: "frigorifique" },
+    { pattern: /\b(camion\s+)?fourgon\b/i, value: "fourgon" },
+    { pattern: /\b(camion\s+)?plateau\b/i, value: "plateau" },
+    { pattern: /\b(semi[-\s]?remorque\s+)?(bachee?|tautliner)\b/i, value: "bache" },
+    { pattern: /\bsemi[-\s]?remorque\b/i, value: "bache" },
+  ];
+  const vehicleMatch = vehicleRules.find((rule) => rule.pattern.test(normalized));
+  const urgency = /\b(urgent|urgence|critique|immediat|tres urgent)\b/i.test(normalized) ? "urgent" : "normal";
 
   const origin = cities[0] || null;
   const destination = cities.find((city) => city.toLowerCase() !== String(origin).toLowerCase()) || null;
@@ -36,7 +37,7 @@ function fallbackExtract(rawText) {
     origin: origin ? 0.85 : 0.2,
     destination: destination ? 0.85 : 0.2,
     shipmentDate: date ? 0.75 : 0.25,
-    vehicleType: vehicle ? 0.7 : 0.25,
+    vehicleType: vehicleMatch ? 0.7 : 0.25,
     tonnage: tonnage ? 0.75 : 0.25,
     cargoDescription: rawText.length > 20 ? 0.65 : 0.3,
   };
@@ -46,9 +47,10 @@ function fallbackExtract(rawText) {
     origin,
     destination,
     shipmentDate: date ? date[1] : null,
-    vehicleType: vehicle ? vehicleMap[vehicle[1].toLowerCase()] || vehicle[1].toLowerCase() : null,
+    vehicleType: vehicleMatch ? vehicleMatch.value : null,
     tonnage: tonnage ? Number.parseFloat(tonnage[1].replace(",", ".")) : null,
     cargoDescription: rawText.slice(0, 160),
+    urgency,
     confidenceByField,
     missingFields: Object.entries(confidenceByField)
       .filter(([, confidence]) => confidence < 0.5)

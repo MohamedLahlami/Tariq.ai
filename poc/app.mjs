@@ -43,11 +43,13 @@ const state = {
   intakeRuntime: null,
   documentRuntime: null,
   ocrRuntime: null,
+  intakeAnalysisToken: 0,
   copilotSignature: "",
   copilotRenderToken: 0,
 };
 
 const dom = {};
+const emptyPodPreviewText = "Aucun fichier image charge. Le POC reste demonstrable sans OCR image.";
 
 function queryDom() {
   dom.rawShipmentText = document.getElementById("raw-shipment-text");
@@ -168,6 +170,12 @@ function paintCopilotReport(report) {
     )
     .join("");
   dom.copilotProof.innerHTML = report.investorProof.map((item) => `<span class="chip">${item}</span>`).join("");
+}
+
+function invalidateCopilotReport() {
+  state.copilotReport = null;
+  state.copilotSignature = "";
+  state.copilotRenderToken += 1;
 }
 
 function renderCopilotReport() {
@@ -351,7 +359,7 @@ function renderDecisionEngine() {
     dom.carbonNote.textContent = "";
     dom.selectedCarrierName.textContent = "-";
     dom.selectedCarrierNote.textContent = "";
-    setBanner(dom.decisionStatus, "Le moteur de decision est en attente d'une demande validee.", "muted");
+    setBanner(dom.decisionStatus, "Matching en attente: validez une demande structuree.", "muted");
     renderKpis();
     renderCopilotReport();
     return;
@@ -481,11 +489,11 @@ function renderKpis(selectedMatch = null) {
 
 function renderProofDraft() {
   if (!state.proofDraft) {
-    setBanner(dom.podStatus, "Aucune preuve de livraison analysee.", "muted");
+    setBanner(dom.podStatus, "Preuve non analysee.", "muted");
     dom.podFields.innerHTML = "";
     setBanner(
       dom.reconciliationStatus,
-      "La reconciliation sera disponible apres analyse d'une preuve de livraison.",
+      "Reconciliation indisponible: analysez une preuve apres validation de la demande.",
       "muted"
     );
     renderAlerts(dom.reconciliationAlerts, [], "Aucune alerte de reconciliation.");
@@ -632,12 +640,55 @@ function persistDemoState() {
   });
 }
 
+function clearPodWorkflow() {
+  state.podRawText = "";
+  state.proofDraft = null;
+  state.reconciliation = null;
+  state.documentRuntime = null;
+  state.ocrRuntime = null;
+
+  if (dom.ocrText) {
+    dom.ocrText.value = "";
+  }
+
+  if (dom.podFileInput) {
+    dom.podFileInput.value = "";
+  }
+
+  if (dom.podPreview) {
+    dom.podPreview.textContent = emptyPodPreviewText;
+  }
+}
+
+function clearValidatedWorkflow() {
+  state.validatedRequest = null;
+  state.decisionSupport = null;
+  state.selectedCarrierId = null;
+  clearPodWorkflow();
+  invalidateCopilotReport();
+  setBanner(dom.validationStatus, "Demande non validee. Corrigez les champs puis validez avant le matching.", "muted");
+}
+
 async function analyzeRawMessage(text) {
+  const analysisToken = ++state.intakeAnalysisToken;
   state.rawShipmentText = text.trim();
   dom.rawShipmentText.value = state.rawShipmentText;
+  state.intakeDraft = null;
+  state.intakeRuntime = null;
+  writeStructuredForm({});
+  clearValidatedWorkflow();
   setBanner(dom.intakeOverview, "Analyse IA de la demande en cours...", "muted");
+  renderAlerts(dom.intakeAlerts, [], "Analyse en cours.");
+  renderMissingFields(null);
+  updateFieldBadges();
+  renderDecisionEngine();
+  renderProofDraft();
 
   const { result, runtime } = await normalizeShipmentText(state.rawShipmentText);
+  if (analysisToken !== state.intakeAnalysisToken) {
+    return;
+  }
+
   state.intakeDraft = result;
   state.intakeRuntime = runtime;
 
@@ -739,6 +790,12 @@ async function loadInitialScenario() {
   }
 }
 
+async function runDefenseDemoScenario() {
+  await analyzeRawMessage(sampleRawMessages.complete);
+  validateStructuredRequest();
+  await analyzeProofText(samplePodTexts.conform);
+}
+
 async function handleFilePreview(event) {
   const [file] = event.target.files ?? [];
 
@@ -785,6 +842,10 @@ function bindEvents() {
 
   document.getElementById("sample-complete-message").addEventListener("click", () => {
     analyzeRawMessage(sampleRawMessages.complete);
+  });
+
+  document.getElementById("sample-defense-demo").addEventListener("click", () => {
+    runDefenseDemoScenario();
   });
 
   document.getElementById("sample-incomplete-message").addEventListener("click", () => {

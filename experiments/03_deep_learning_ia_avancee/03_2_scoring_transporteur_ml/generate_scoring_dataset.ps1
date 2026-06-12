@@ -38,4 +38,3 @@ for ($i = 0; $i -lt $Count; $i++) {
 }
 
 Write-Output "Dataset scoring genere: $outputPath ($Count lignes)"
-

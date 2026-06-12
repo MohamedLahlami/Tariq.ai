@@ -35,4 +35,3 @@ Add-Metric -Name "avg_match_score" -Value (($matchScores | Measure-Object -Avera
 }
 
 Write-Output "Metriques ecrites dans $outputPath"
-

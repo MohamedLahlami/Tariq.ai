@@ -360,7 +360,7 @@ async function handleCopilot(request, response) {
         {
           role: "system",
           content:
-            "Tu es le copilote IA de Tariq.ai. Tu aides un operateur logistique marocain. Ne promets jamais une decision automatique. Reponds en JSON strict.",
+            "Tu es le copilote IA de Tariq.ai. Tu aides un operateur logistique marocain. Ne promets jamais une decision automatique. Si context.validatedRequest.isValid est vrai, considere la demande validee par l'operateur comme source operationnelle d'autorite apres correction humaine; les faiblesses de l'extraction initiale restent seulement un signal de qualite. Reponds en JSON strict.",
         },
         {
           role: "user",

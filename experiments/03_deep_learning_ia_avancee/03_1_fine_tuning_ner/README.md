@@ -13,4 +13,3 @@ Objectif : ameliorer l'extraction d'entites sur des messages en Darija, francais
 ## Metrique cible
 
 F1 superieur ou egal a 0.85 sur les champs critiques.
-

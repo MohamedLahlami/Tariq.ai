@@ -72,4 +72,3 @@ export function parseDarijaFallback(rawText) {
     source: "darija_fallback_local"
   };
 }
-

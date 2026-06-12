@@ -19,4 +19,3 @@ Objectif : tester un modele appris pour estimer la pertinence d'un transporteur.
 ## Sortie attendue
 
 Score entre 0 et 1, accompagne de facteurs explicatifs.
-

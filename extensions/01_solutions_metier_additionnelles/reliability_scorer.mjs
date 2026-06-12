@@ -63,4 +63,3 @@ export function saveScoreSnapshot(scores, outputFile = "transporteurs_scores.sna
     "utf8"
   );
 }
-

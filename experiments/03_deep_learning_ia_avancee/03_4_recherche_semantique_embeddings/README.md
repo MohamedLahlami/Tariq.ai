@@ -11,4 +11,3 @@ Objectif : retrouver des operations passees similaires a une nouvelle demande.
 ## Usage metier
 
 Reutiliser des transporteurs deja valides sur des corridors proches ou identiques.
-

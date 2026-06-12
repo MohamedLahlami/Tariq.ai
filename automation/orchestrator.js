@@ -102,7 +102,7 @@ async function main() {
   const config = await loadConfig();
   const once = process.argv.includes("--once");
 
-  console.log("[automation] wrapper externe demarre. Aucun import de poc/.");
+  console.log("[automation] wrapper externe demarre. Extraction via API POC si disponible; matching partage le moteur POC.");
   do {
     await runCycle(config);
     if (once || stopping) {

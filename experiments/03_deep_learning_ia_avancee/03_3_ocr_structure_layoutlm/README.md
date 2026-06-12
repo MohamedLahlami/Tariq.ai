@@ -11,4 +11,3 @@ Objectif : aller au-dela d'un OCR texte simple pour comprendre la structure des 
 ## Interet
 
 Cette piste montre une approche document understanding pour les bons de livraison, lettres de voiture ou CMR.
-

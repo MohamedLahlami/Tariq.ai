@@ -35,4 +35,3 @@ const lines = Array.from({ length: count }, (_, index) => JSON.stringify(buildEx
 
 fs.writeFileSync(output, `${lines.join("\n")}\n`, "utf8");
 console.log(`Dataset NER genere: ${output.pathname} (${count} exemples)`);
-

@@ -100,4 +100,3 @@ $matches |
   Where-Object { $_.compatible } |
   Sort-Object score -Descending |
   ConvertTo-Json -Depth 5
-

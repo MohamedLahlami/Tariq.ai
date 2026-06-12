@@ -87,6 +87,12 @@ Configurer la cle localement, sans la committer :
 OPENAI_API_KEY="sk-..." OPENAI_MODEL="gpt-4o-mini" PORT=8012 node poc/server.mjs
 ```
 
+Option OpenAI-compatible avec Mistral :
+
+```bash
+OPENAI_API_KEY="..." OPENAI_BASE_URL="https://api.mistral.ai/v1" OPENAI_MODEL="mistral-small-latest" PORT=8012 node poc/server.mjs
+```
+
 Puis ouvrir :
 
 ```text

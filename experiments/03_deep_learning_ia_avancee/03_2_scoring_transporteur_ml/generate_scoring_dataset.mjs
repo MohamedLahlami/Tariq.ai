@@ -39,4 +39,3 @@ const lines = Array.from({ length: count }, (_, index) => JSON.stringify(buildRo
 
 fs.writeFileSync(output, `${lines.join("\n")}\n`, "utf8");
 console.log(`Dataset scoring genere: ${output.pathname} (${count} lignes)`);
-

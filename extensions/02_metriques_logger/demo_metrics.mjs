@@ -53,4 +53,3 @@ appendMetric(
 );
 
 console.log(`Metriques demo ecrites dans ${outputPath.pathname}`);
-

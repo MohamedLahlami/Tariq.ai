@@ -86,6 +86,72 @@ function testCopilotReport() {
   assert.ok(report.investorProof.length >= 3);
 }
 
+function testCopilotRiskBeforeValidation() {
+  const intakeDraft = parseShipmentIntake(sampleRawMessages.incomplete);
+  const report = buildCopilotReport({
+    intakeDraft,
+    validatedRequest: null,
+    decisionSupport: null,
+    selectedCarrier: null,
+    proofDraft: null,
+    reconciliation: null,
+  });
+
+  assert.equal(report.risk.tone, "danger");
+  assert.ok(report.questions.length >= 2);
+  assert.ok(report.customerMessage.includes("informations critiques"));
+}
+
+function testCopilotRiskAfterManualCorrection() {
+  const intakeDraft = parseShipmentIntake(sampleRawMessages.incomplete);
+  const correctedRequest = buildShipmentRequest({
+    rawText: intakeDraft.rawText,
+    origin: "Casablanca",
+    destination: "Agadir",
+    vehicleType: "bache",
+    shipmentDate: "2026-04-20",
+    tonnage: 18,
+    urgency: "normal",
+    cargoDescription: "palettes industrielles",
+  });
+  const analysis = analyzeShipmentRequest(correctedRequest);
+  const selectedCarrier = analysis.compatibleMatches[0].carrier;
+  const report = buildCopilotReport({
+    intakeDraft,
+    validatedRequest: correctedRequest,
+    decisionSupport: analysis,
+    selectedCarrier,
+    proofDraft: null,
+    reconciliation: null,
+  });
+
+  assert.equal(correctedRequest.isValid, true);
+  assert.equal(report.risk.tone, "success");
+  assert.equal(selectedCarrier.company, "Souss Express");
+  assert.ok(report.businessImpact.some((item) => item.label === "Qualite de la demande" && item.value !== "0 signal(aux)"));
+}
+
+function testCopilotRiskAfterIncoherentPod() {
+  const intakeDraft = parseShipmentIntake(sampleRawMessages.complete);
+  const request = buildShipmentRequest(intakeDraft);
+  const analysis = analyzeShipmentRequest(request);
+  const selectedCarrier = analysis.compatibleMatches[0].carrier;
+  const proofDraft = parseProofOfDelivery(samplePodTexts.mismatch);
+  const reconciliation = reconcileProofWithRequest(proofDraft, request, selectedCarrier);
+  const report = buildCopilotReport({
+    intakeDraft,
+    validatedRequest: request,
+    decisionSupport: analysis,
+    selectedCarrier,
+    proofDraft,
+    reconciliation,
+  });
+
+  assert.equal(reconciliation.status, "incoherent");
+  assert.equal(report.risk.tone, "warning");
+  assert.ok(report.risk.score < 80);
+}
+
 function testEvaluationSummary() {
   const summary = buildEvaluationSummary();
   assert.equal(summary.intake.correctFields, summary.intake.assertedFields);
@@ -160,6 +226,9 @@ testExplicitDateOverridesRelativeDate();
 testMatching();
 testDocumentReconciliation();
 testCopilotReport();
+testCopilotRiskBeforeValidation();
+testCopilotRiskAfterManualCorrection();
+testCopilotRiskAfterIncoherentPod();
 testEvaluationSummary();
 testAiIntakeNormalization();
 testAiCopilotNormalization();

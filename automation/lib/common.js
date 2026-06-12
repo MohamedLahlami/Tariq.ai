@@ -22,7 +22,7 @@ const defaultConfig = {
   OCR_ENGINE: "tesseract",
   NOTIFY_AUTO: false,
   LOG_LEVEL: "info",
-  POC_API_BASE: "http://localhost:3000",
+  POC_API_BASE: "http://127.0.0.1:8012",
 };
 
 async function ensureDir(dirPath) {

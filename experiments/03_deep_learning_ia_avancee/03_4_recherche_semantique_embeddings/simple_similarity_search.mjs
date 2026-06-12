@@ -38,4 +38,3 @@ if (import.meta.url === `file:///${process.argv[1]?.replaceAll("\\", "/")}`) {
   const query = process.argv.slice(2).join(" ") || "frigo 14 tonnes Agadir Casablanca";
   console.log(JSON.stringify(findSimilarOperations(query), null, 2));
 }
-

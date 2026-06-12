@@ -27,10 +27,16 @@ function countHighRiskAlerts(alerts = []) {
 
 function buildRiskScore({ intakeDraft, validatedRequest, reconciliation }) {
   let score = 100;
-  score -= (intakeDraft?.missingFields?.length ?? 0) * 12;
-  score -= countHighRiskAlerts(intakeDraft?.alerts) * 15;
-  score -= (intakeDraft?.alerts?.length ?? 0) * 5;
-  score -= (validatedRequest?.missingFields?.length ?? 0) * 10;
+  const hasValidatedRequest = Boolean(validatedRequest?.isValid);
+
+  if (hasValidatedRequest) {
+    score -= (validatedRequest?.missingFields?.length ?? 0) * 10;
+  } else {
+    score -= (intakeDraft?.missingFields?.length ?? 0) * 12;
+    score -= countHighRiskAlerts(intakeDraft?.alerts) * 15;
+    score -= (intakeDraft?.alerts?.length ?? 0) * 5;
+    score -= (validatedRequest?.missingFields?.length ?? 0) * 10;
+  }
 
   if (reconciliation?.status === "a_verifier") {
     score -= 18;

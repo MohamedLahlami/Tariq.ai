@@ -1,7 +1,7 @@
 const { appendJsonLine, paths } = require("./common");
 
 function baseUrl(config) {
-  return String(config.POC_API_BASE || "http://localhost:3000").replace(/\/$/, "");
+  return String(config.POC_API_BASE || "http://127.0.0.1:8012").replace(/\/$/, "");
 }
 
 async function callJson(config, endpoint, payload) {
