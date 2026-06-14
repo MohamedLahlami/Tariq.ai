@@ -2,7 +2,6 @@ import { execFile } from "node:child_process";
 import { createServer } from "node:http";
 import { createReadStream } from "node:fs";
 import { mkdtemp, rm, stat, writeFile } from "node:fs/promises";
-import { tmpdir } from "node:os";
 import { basename, extname, join, resolve } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { promisify } from "node:util";
@@ -409,10 +408,10 @@ function decodeDataUrl(dataUrl) {
 }
 
 async function runTesseract(imageBuffer, fileName) {
-  const tempDir = await mkdtemp(join(tmpdir(), "tariqai-ocr-"));
+  const tempDir = await mkdtemp(join(projectRoot, ".tariqai-ocr-"));
   const extension = extname(fileName) || ".png";
   const imagePath = join(tempDir, `document${extension}`);
-  const lang = process.env.TESSERACT_LANG || "eng";
+  const lang = process.env.TESSERACT_LANG || "fra+eng";
 
   try {
     await writeFile(imagePath, imageBuffer);

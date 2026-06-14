@@ -93,6 +93,15 @@ Option OpenAI-compatible avec Mistral :
 OPENAI_API_KEY="..." OPENAI_BASE_URL="https://api.mistral.ai/v1" OPENAI_MODEL="mistral-small-latest" PORT=8012 node poc/server.mjs
 ```
 
+Option OCR image locale pour la demo :
+
+```bash
+brew install tesseract tesseract-lang
+TESSERACT_LANG="fra+eng" PORT=8012 node poc/server.mjs
+```
+
+L'OCR accepte des images propres (`png`, `jpg`, `webp`) de bons de livraison. Les PDF ne sont pas traites directement dans le POC actuel; utiliser une image ou coller le texte OCR brut.
+
 Puis ouvrir :
 
 ```text
@@ -193,5 +202,5 @@ Phase suivante recommandee :
 - La tarification est indicative.
 - Le matching est une aide a la decision, pas une orchestration temps reel.
 - Le mode LLM depend d'une cle API locale et d'un acces reseau.
-- L'OCR image depend d'un binaire Tesseract local et reste un confort, pas un prerequis.
+- L'OCR image depend d'un binaire Tesseract local et des donnees `fra+eng`; il reste un confort, pas un prerequis.
 - Les documents juridiques sont des brouillons academiques a valider avant usage reel.

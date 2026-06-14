@@ -2,6 +2,7 @@
 Thumbs.db
 *.log
 *.tmp
+.tariqai-ocr-*
 followup.md
 .env
 .env.local
