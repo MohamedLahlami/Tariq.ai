@@ -105,10 +105,10 @@ body {
 }
 
 .hero-copy h1 {
-  font-size: clamp(1.2rem, 1.8vw, 1.65rem);
-  font-weight: 600;
-  letter-spacing: -0.02em;
-  line-height: 1.2;
+  font-size: clamp(1.8rem, 3vw, 2.6rem);
+  font-weight: 700;
+  letter-spacing: -0.03em;
+  line-height: 1.15;
   max-width: 760px;
   margin: 0 auto 16px;
 }
@@ -132,11 +132,11 @@ body {
 }
 
 .hero-text {
-  font-size: 0.82rem;
+  font-size: 1.1rem;
   color: var(--text-muted);
-  max-width: 520px;
+  max-width: 600px;
   margin: 0 auto;
-  line-height: 1.45;
+  line-height: 1.4;
 }
 
 .hero-metrics {
