@@ -21,8 +21,20 @@ function testIntakeExtraction() {
 
 function testIncompleteExtraction() {
   const draft = parseShipmentIntake(sampleRawMessages.incomplete);
+  assert.equal(draft.origin, "Casablanca");
   assert.ok(draft.missingFields.includes("destination"));
   assert.ok(draft.missingFields.includes("tonnage"));
+  assert.ok(!draft.missingFields.includes("origin"));
+}
+
+function testNaturalOriginPhraseExtraction() {
+  const draft = parseShipmentIntake(
+    "Besoin d'un camion bache au depart de Casablanca pour des palettes industrielles cette semaine."
+  );
+
+  assert.equal(draft.origin, "Casablanca");
+  assert.ok(!draft.missingFields.includes("origin"));
+  assert.ok(draft.missingFields.includes("destination"));
 }
 
 function testAmbiguousExtraction() {
@@ -221,6 +233,7 @@ async function testBrowserAdapterFallback() {
 
 testIntakeExtraction();
 testIncompleteExtraction();
+testNaturalOriginPhraseExtraction();
 testAmbiguousExtraction();
 testExplicitDateOverridesRelativeDate();
 testMatching();

@@ -227,7 +227,7 @@ export function buildEvaluationSummary() {
       `Extraction controlee: ${intake.correctFields}/${intake.assertedFields} champs attendus.`,
       `Manques detectes: ${intake.detectedMissing}/${intake.expectedMissing}.`,
       `Controle documentaire: ${documents.correctStatuses}/${documents.cases} statuts attendus.`,
-      `Bibliotheque demo: ${intake.details.length + documents.details.length} cas couverts.`,
+      `Cas couverts: ${intake.details.length + documents.details.length}.`,
     ],
   };
 }

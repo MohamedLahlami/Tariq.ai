@@ -100,7 +100,9 @@ function parseRoute(rawText) {
   });
 
   const explicitOrigin = normalized.match(
-    new RegExp(`(?:origine|depart)\\s*[:\\-]?\\s*(?<origin>${cityGroup})`)
+    new RegExp(
+      `(?:origine|depart|chargement)\\s*[:\\-]?\\s*(?:de|depuis|a|au|du)?\\s*(?<origin>${cityGroup})`
+    )
   );
   const explicitDestination = normalized.match(
     new RegExp(`(?:destination|livraison)\\s*[:\\-]?\\s*(?<destination>${cityGroup})`)

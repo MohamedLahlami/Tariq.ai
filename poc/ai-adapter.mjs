@@ -8,7 +8,11 @@ const API_TIMEOUT_MS = 9000;
 const OCR_TIMEOUT_MS = 15000;
 
 function hasBrowserApi() {
-  return typeof window !== "undefined" && typeof fetch === "function";
+  return (
+    typeof window !== "undefined" &&
+    window.TARIQ_AI_API_ENABLED === true &&
+    typeof fetch === "function"
+  );
 }
 
 function localRuntime(provider = "local-rules", reason = "") {

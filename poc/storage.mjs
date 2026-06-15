@@ -1,4 +1,4 @@
-const STORAGE_KEY = "tariqai-poc-v2";
+const STORAGE_KEY = "tariqai-workflow-v1";
 
 export function loadState() {
   try {
@@ -13,6 +13,6 @@ export function saveState(payload) {
   try {
     window.localStorage.setItem(STORAGE_KEY, JSON.stringify(payload));
   } catch {
-    // Storage is optional for the demo.
+    // Storage is optional; the workflow remains usable without it.
   }
 }

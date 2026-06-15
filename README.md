@@ -50,6 +50,7 @@ La version actuelle peut utiliser un vrai modele LLM pour l'extraction de demand
 | `README.md` | point d'entree GitHub et guide de lancement |
 | `BP_Tariq.ai.pdf` | dossier business principal : marche, produit, strategie, concurrence, juridique, CNDP, previsionnel financier et sources |
 | `presentation-demo/tariq-ai-presentation.pptx` | support de presentation pour la video de pitch et la demonstration |
+| `presentation-demo/tariq-ai-demo-agent-script.md` | script detaille pour enregistrer le segment demo produit en 2 minutes |
 | `poc/` | prototype web, adaptateurs IA et serveur demo optionnel |
 | `automation/` | scripts experimentaux d'automatisation autour du workflow demo |
 | `docs/` | notes de travail historiques ayant servi a construire le business plan; le document de reference a presenter reste `BP_Tariq.ai.pdf` |
@@ -71,7 +72,7 @@ Le POC doit etre servi via HTTP pour charger les modules ES.
 
 ### Mode recommande pour la soutenance : IA reelle + fallback
 
-Configurer la cle localement, sans la committer :
+Configurer la cle localement, sans la committer. Le serveur lit aussi le fichier local `.env` quand il existe :
 
 ```bash
 OPENAI_API_KEY="sk-..." OPENAI_MODEL="gpt-4o-mini" PORT=8012 node poc/server.mjs
@@ -113,12 +114,15 @@ python3 -m http.server 8012
 Scenario recommande pour la video :
 
 1. ouvrir le POC,
-2. utiliser `Exemple complet`,
-3. montrer le `Copilote IA`,
-4. valider la demande structuree,
-5. expliquer le top transporteur,
-6. charger `Exemple incoherent` dans la preuve de livraison,
-7. montrer les alertes et le message client genere.
+2. cliquer sur `Demarrer la qualification`,
+3. coller une demande client brute dans l'etape `Demande`,
+4. lancer l'analyse IA et montrer les champs extraits,
+5. valider humainement la demande structuree,
+6. montrer la recommandation `Atlas Retour`, le score explicable, le prix indicatif et le gain carbone,
+7. coller le texte du bon de livraison dans l'etape `Preuve`,
+8. montrer la reconciliation documentaire puis le message client genere dans la synthese.
+
+Le script complet du segment demo est dans `presentation-demo/tariq-ai-demo-agent-script.md`. Il contient le texte exact a coller, la preuve de livraison conforme, une scene optionnelle de preuve incoherente et les points visuels a verifier avant l'enregistrement.
 
 ## Tester le POC
 
@@ -149,13 +153,14 @@ Les tests couvrent :
 | Business plan complet | disponible | `BP_Tariq.ai.pdf` |
 | Rapport projet, strategie, finance, juridique et sources | encapsules dans le business plan | `BP_Tariq.ai.pdf` |
 | Pitch/slides | disponible | `presentation-demo/tariq-ai-presentation.pptx` |
-| Video 12 minutes | a produire | lien a ajouter apres depot |
+| Script demo produit | disponible | `presentation-demo/tariq-ai-demo-agent-script.md` |
+| Video pitch/demo finale | a produire | lien a ajouter apres depot |
 
 Les fichiers sous `docs/` restent utiles comme notes de travail et historique de construction, mais ils ne doivent pas etre consideres comme les livrables principaux. Pour la lecture finale, utiliser en priorite `BP_Tariq.ai.pdf`, le prototype `poc/` et la presentation PowerPoint.
 
 ## Points forts du POC
 
-- Demonstration complete en une page.
+- Parcours de demonstration guide en une page.
 - Fonctionnement defendable avec ou sans API externe.
 - Vrai LLM branchable pour l'intake et la generation copilote.
 - Cle API jamais exposee dans le navigateur.
@@ -180,7 +185,7 @@ Les fichiers sous `docs/` restent utiles comme notes de travail et historique de
 Phase suivante recommandee :
 
 1. consolider le POC pour la soutenance,
-2. produire la video investisseur de 12 minutes,
+2. produire la video de pitch/demo demandee,
 3. utiliser `BP_Tariq.ai.pdf` comme dossier de reference pour le jury et l'ameliorer avec les retours terrain,
 4. tester le prototype avec 3 a 5 utilisateurs cibles,
 5. ajouter un backend leger uniquement apres validation du workflow.

@@ -1,7 +1,7 @@
 import { execFile } from "node:child_process";
 import { createServer } from "node:http";
-import { createReadStream } from "node:fs";
-import { mkdtemp, rm, stat, writeFile } from "node:fs/promises";
+import { createReadStream, readFileSync } from "node:fs";
+import { mkdtemp, readFile, rm, stat, writeFile } from "node:fs/promises";
 import { basename, extname, join, resolve } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { promisify } from "node:util";
@@ -15,6 +15,42 @@ import { parseDecimal } from "./utils.mjs";
 const execFileAsync = promisify(execFile);
 const __dirname = fileURLToPath(new URL(".", import.meta.url));
 const projectRoot = resolve(__dirname, "..");
+
+function loadDotEnv() {
+  const envPath = resolve(projectRoot, ".env");
+  let content = "";
+
+  try {
+    content = readFileSync(envPath, "utf8");
+  } catch {
+    return;
+  }
+
+  content.split(/\r?\n/).forEach((line) => {
+    const trimmed = line.trim();
+    if (!trimmed || trimmed.startsWith("#")) {
+      return;
+    }
+
+    const match = trimmed.match(/^([A-Za-z_][A-Za-z0-9_]*)=(.*)$/);
+    if (!match || process.env[match[1]] !== undefined) {
+      return;
+    }
+
+    let value = match[2].trim();
+    if (
+      (value.startsWith('"') && value.endsWith('"')) ||
+      (value.startsWith("'") && value.endsWith("'"))
+    ) {
+      value = value.slice(1, -1);
+    }
+
+    process.env[match[1]] = value;
+  });
+}
+
+loadDotEnv();
+
 const defaultPort = Number.parseInt(process.env.PORT || "8012", 10);
 const maxJsonBytes = 8 * 1024 * 1024;
 
@@ -180,9 +216,9 @@ function realAiPosture(provider, model) {
       note: "Les champs restent modifiables et la decision transporteur reste controlee par l'operateur.",
     },
     {
-      label: "Mode local",
-      value: "Continuite assuree",
-      note: "Si l'API echoue, l'application revient aux regles locales sans bloquer le parcours demo.",
+      label: "Continuite",
+      value: "Service maintenu",
+      note: "Si le fournisseur IA ne repond pas, l'application conserve l'analyse metier et signale les champs a verifier.",
     },
   ];
 }
@@ -475,6 +511,26 @@ async function serveStatic(request, response) {
     return;
   }
 
+  if (normalizedPath === "/poc/index.html") {
+    const html = await readFile(filePath, "utf8");
+    const body = Buffer.from(
+      html.replace("</head>", '    <script>window.TARIQ_AI_API_ENABLED = true;</script>\n  </head>')
+    );
+
+    response.writeHead(200, {
+      "Content-Type": mimeTypes[".html"],
+      "Content-Length": body.length,
+    });
+
+    if (request.method === "HEAD") {
+      response.end();
+      return;
+    }
+
+    response.end(body);
+    return;
+  }
+
   response.writeHead(200, {
     "Content-Type": mimeTypes[extname(filePath)] ?? "application/octet-stream",
     "Content-Length": fileStat.size,
@@ -527,7 +583,7 @@ export function startServer(port = defaultPort) {
     console.log(
       hasOpenAiConfig()
         ? `Real AI mode enabled with ${normalizeProviderName()}:${modelName()}`
-        : "OPENAI_API_KEY not set; local offline fallback mode enabled."
+        : "OPENAI_API_KEY not set; local analysis mode enabled."
     );
   });
   return server;

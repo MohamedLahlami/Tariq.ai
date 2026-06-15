@@ -22,33 +22,29 @@
         <p class="eyebrow">Assistant d'exploitation logistique</p>
         <h1>Comprendre une demande brute, recommander un transporteur et controler la livraison.</h1>
         <p class="hero-text">
-          Cette version pilote montre une boucle complete:
-          message libre, extraction structuree, validation humaine, matching explicable
-          et reconciliation d'une preuve de livraison, avec LLM optionnel et mode local securise.
+          Tariq.ai transforme les messages clients en demandes exploitables, aide
+          l'operateur a choisir le bon transporteur et controle les documents de livraison.
         </p>
       </div>
 
       <div class="hero-metrics">
         <article class="metric-card">
-          <span class="metric-label">Moment IA 1</span>
-          <strong class="metric-value">Intake intelligent</strong>
+          <span class="metric-label">Qualification</span>
+          <strong class="metric-value">Demande structuree</strong>
         </article>
         <article class="metric-card">
-          <span class="metric-label">Moment IA 2</span>
-          <strong class="metric-value">Controle documentaire</strong>
+          <span class="metric-label">Recommandation</span>
+          <strong class="metric-value">Transporteur adapte</strong>
         </article>
         <article class="metric-card">
-          <span class="metric-label">Usage terrain</span>
-          <strong class="metric-value">Casablanca <-> Agadir</strong>
+          <span class="metric-label">Controle</span>
+          <strong class="metric-value">Livraison verifiee</strong>
         </article>
       </div>
 
       <div class="home-actions">
         <button class="primary-button" id="start-flow" type="button">
           Demarrer la qualification
-        </button>
-        <button class="secondary-button" id="home-demo-flow" type="button">
-          Lancer le scenario guide
         </button>
       </div>
     </header>
@@ -118,19 +114,13 @@
       </div>
 
       <div class="subsection">
-        <h3>Posture IA defendable</h3>
+        <h3>Gouvernance IA</h3>
         <div id="ai-posture-grid" class="impact-grid"></div>
       </div>
 
       <div class="subsection">
-        <h3>Preuves mesurables</h3>
+        <h3>Indicateurs</h3>
         <div id="copilot-proof" class="chip-row"></div>
-      </div>
-
-      <div class="actions summary-actions">
-        <button class="secondary-button" id="toggle-support" type="button">
-          Voir le support technique
-        </button>
       </div>
     </section>
 
@@ -142,7 +132,7 @@
         </div>
 
         <p class="panel-copy">
-          Collez un message de type WhatsApp ou email. Le parser local essaye d'extraire
+          Collez un message de type WhatsApp ou email. L'assistant IA extrait
           les champs logistiques sans inventer les informations manquantes.
         </p>
 
@@ -159,25 +149,7 @@
           <button class="primary-button" id="analyze-raw-message" type="button">
             Analyser le message
           </button>
-          <button class="secondary-button" id="sample-complete-message" type="button">
-            Exemple complet
-          </button>
-          <button class="secondary-button" id="sample-defense-demo" type="button">
-            Scenario demo complet
-          </button>
         </div>
-
-        <details class="case-drawer">
-          <summary>Cas de test</summary>
-          <div class="actions compact-actions">
-          <button class="secondary-button" id="sample-incomplete-message" type="button">
-            Message incomplet
-          </button>
-          <button class="secondary-button" id="sample-ambiguous-message" type="button">
-            Message ambigu
-          </button>
-          </div>
-        </details>
 
         <div id="intake-overview" class="status-banner muted-banner"></div>
         <div id="intake-alerts" class="alert-stack"></div>
@@ -274,7 +246,7 @@
               Valider la demande
             </button>
             <button class="secondary-button" id="restore-saved-state" type="button">
-              Restaurer le dernier scenario
+              Restaurer le brouillon
             </button>
           </div>
         </form>
@@ -285,7 +257,7 @@
       <section id="decision-section" class="panel flow-page" data-flow-step="decision">
         <div class="panel-heading">
           <p class="panel-kicker">03</p>
-          <h2>Decision engine</h2>
+          <h2>Recommandation transporteur</h2>
         </div>
 
         <div id="validated-route-summary" class="route-summary empty-state">
@@ -313,7 +285,7 @@
         <div id="decision-status" class="status-banner muted-banner"></div>
 
         <div class="subsection">
-          <h3>Top suggestions</h3>
+          <h3>Options recommandees</h3>
           <div id="match-list" class="match-list"></div>
         </div>
 
@@ -339,17 +311,17 @@
         </div>
 
         <p class="panel-copy">
-          La lecture d'image reste optionnelle. Avec le serveur Node, une image peut etre traitee par
-          OCR local Tesseract si disponible; sinon le flux critique reste le texte OCR brut.
+          Ajoutez une image ou collez le texte du bon de livraison pour comparer le document
+          avec la demande validee et le transporteur retenu.
         </p>
 
         <label class="field-block">
-          Fichier de demonstration
+          Image du bon de livraison
           <input id="pod-file" type="file" accept="image/*" />
         </label>
 
         <div id="pod-preview" class="pod-preview">
-          Aucun fichier image charge. La version pilote reste demonstrable sans OCR image.
+          Aucune image chargee. Vous pouvez aussi coller le texte du bon de livraison.
         </div>
 
         <label class="field-block">
@@ -357,7 +329,7 @@
           <textarea
             id="ocr-text"
             rows="9"
-            placeholder="Collez ici le texte d'un bon de livraison ou utilisez un exemple"
+            placeholder="Collez ici le texte d'un bon de livraison"
           ></textarea>
         </label>
 
@@ -365,19 +337,7 @@
           <button class="primary-button" id="parse-pod" type="button">
             Extraire et comparer
           </button>
-          <button class="secondary-button" id="sample-pod-conform" type="button">
-            Exemple conforme
-          </button>
         </div>
-
-        <details class="case-drawer">
-          <summary>Cas documentaire</summary>
-          <div class="actions compact-actions">
-          <button class="secondary-button" id="sample-pod-mismatch" type="button">
-            Exemple incoherent
-          </button>
-          </div>
-        </details>
 
         <div id="pod-status" class="status-banner muted-banner"></div>
 
@@ -403,14 +363,14 @@
 
     <section id="support-section" class="panel panel-wide support-panel" hidden>
       <div class="panel-heading">
-        <p class="panel-kicker">Support</p>
-        <h2>Flotte de demonstration</h2>
+        <p class="panel-kicker">Operations</p>
+        <h2>Flotte partenaire</h2>
       </div>
 
       <div id="evaluation-strip" class="kpi-strip"></div>
 
       <div class="subsection">
-        <h3>Bibliotheque de cas testes</h3>
+        <h3>Controle qualite</h3>
         <div class="table-shell">
           <table>
             <thead>
@@ -446,9 +406,9 @@
     </section>
 
     <footer class="footer-note">
-      Version pilote hybride. L'IA reelle est active si le serveur Node dispose d'une cle API; le mode local garde la demo stable.
+      Tariq.ai - assistant IA d'exploitation logistique.
     </footer>
 
-    <script src="./app.js"></script>
+    <script src="./app.js?v=20260615-2"></script>
   </body>
 </html>

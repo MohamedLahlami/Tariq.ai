@@ -32,7 +32,7 @@ function buildRiskScore({ intakeDraft, validatedRequest, reconciliation }) {
   if (hasValidatedRequest) {
     score -= (validatedRequest?.missingFields?.length ?? 0) * 10;
   } else {
-    score -= (intakeDraft?.missingFields?.length ?? 0) * 12;
+    score -= (intakeDraft?.missingFields?.length ?? 0) * 16;
     score -= countHighRiskAlerts(intakeDraft?.alerts) * 15;
     score -= (intakeDraft?.alerts?.length ?? 0) * 5;
     score -= (validatedRequest?.missingFields?.length ?? 0) * 10;
@@ -125,7 +125,7 @@ function buildCustomerMessage({ validatedRequest, selectedMatch, reconciliation 
   }
 
   if (!selectedMatch) {
-    return `Bonjour, votre demande ${validatedRequest.origin} -> ${validatedRequest.destination} a ete structuree, mais aucune option compatible n'est encore disponible dans la flotte de demonstration. Nous vous proposons de verifier le type de vehicule, le tonnage ou la date souhaitee.`;
+    return `Bonjour, votre demande ${validatedRequest.origin} -> ${validatedRequest.destination} a ete structuree, mais aucune option compatible n'est encore disponible dans le reseau partenaire. Nous vous proposons de verifier le type de vehicule, le tonnage ou la date souhaitee.`;
   }
 
   const reconciliationNote =
@@ -133,7 +133,7 @@ function buildCustomerMessage({ validatedRequest, selectedMatch, reconciliation 
       ? "La preuve de livraison presente toutefois des incoherences a verifier avant cloture."
       : reconciliation?.status === "a_verifier"
         ? "La preuve de livraison demande une verification manuelle."
-        : "La preuve de livraison ne presente pas d'incoherence critique dans le scenario actuel.";
+        : "La preuve de livraison ne presente pas d'incoherence critique dans le dossier actuel.";
 
   return `Bonjour, votre demande ${validatedRequest.origin} -> ${validatedRequest.destination} pour ${validatedRequest.tonnage} t est qualifiee. L'option recommandee est ${selectedMatch.carrier.company}, avec un prix indicatif de ${formatMoney(selectedMatch.estimatedPrice)} et une disponibilite ${selectedMatch.eta}. ${reconciliationNote}`;
 }
@@ -167,7 +167,7 @@ function buildBusinessImpact({ intakeDraft, validatedRequest, decisionSupport, s
     {
       label: "Temps operationnel estime",
       value: intakeDraft ? `${savedMinutes} min gagnees` : "-",
-      note: "Hypothese demo: 18 min en traitement manuel contre 5 a 8 min avec le copilote.",
+      note: "Reference operationnelle: 18 min en traitement manuel contre 5 a 8 min avec le copilote.",
     },
     {
       label: "Qualite de la demande",
@@ -199,24 +199,24 @@ function buildBusinessImpact({ intakeDraft, validatedRequest, decisionSupport, s
 function buildAiPosture() {
   return [
     {
-      label: "Mode actuel",
-      value: "Mode local securise",
-      note: "Regles locales, lexiques metier, scoring et synthese locale garantissent une demo stable sans cle API.",
+      label: "Supervision",
+      value: "Human-in-the-loop",
+      note: "L'operateur garde la main sur les corrections, le choix transporteur et la communication client.",
     },
     {
       label: "Valeur IA",
-      value: "Decision support",
+      value: "Decision assistee",
       note: "Comprendre, questionner, classer, expliquer, controler et produire un message client.",
     },
     {
       label: "Garde-fous",
-      value: "Human-in-the-loop",
-      note: "L'IA ne conclut pas un transport et ne remplace pas la validation humaine.",
+      value: "Validation humaine",
+      note: "L'IA explique ses recommandations et ne conclut pas un transport automatiquement.",
     },
     {
-      label: "Mode IA reelle",
-      value: "LLM/OCR optionnels",
-      note: "Le serveur demo peut brancher un LLM pour l'intake/copilote et Tesseract pour l'OCR image.",
+      label: "Documents",
+      value: "Controle assiste",
+      note: "Le flux compare la preuve de livraison avec la demande validee et le transporteur retenu.",
     },
   ];
 }
@@ -251,7 +251,7 @@ export function buildCopilotReport(payload) {
     aiPosture: buildAiPosture(),
     investorProof: [
       `${intakeDraft ? 7 - (intakeDraft.missingFields?.length ?? 0) : 0}/7 champs detectes ou completes.`,
-      `${decisionSupport?.compatibleMatches?.length ?? 0} transporteurs compatibles dans la flotte demo.`,
+      `${decisionSupport?.compatibleMatches?.length ?? 0} transporteurs compatibles dans le reseau partenaire.`,
       `${reconciliation?.alerts?.length ?? 0} alerte(s) documentaire(s) apres reconciliation.`,
       `Urgence traitee: ${urgencyLabels[validatedRequest?.urgency] ?? "A confirmer"}.`,
     ],

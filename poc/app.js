@@ -1,7 +1,7 @@
-import("./app.mjs")
+import("./app.mjs?v=20260615-2")
   .then(({ bootstrapApp }) => bootstrapApp())
   .catch((error) => {
-    console.error("Tariq.ai POC failed to start", error);
+    console.error("Tariq.ai failed to start", error);
     const banner = document.createElement("div");
     banner.style.padding = "18px";
     banner.style.margin = "20px";
@@ -9,6 +9,6 @@ import("./app.mjs")
     banner.style.background = "rgba(164, 61, 46, 0.08)";
     banner.style.color = "#a43d2e";
     banner.textContent =
-      "Le POC n'a pas pu demarrer. Servez le dossier via un serveur HTTP local et verifiez la console.";
+      "Tariq.ai n'a pas pu demarrer. Servez l'application via un serveur HTTP local et verifiez la console.";
     document.body.prepend(banner);
   });

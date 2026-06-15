@@ -1,12 +1,11 @@
 import {
-  AI_RUNTIME_MODE,
   extractDocumentFields,
   extractTextFromDocumentImage,
   generateCopilotReport,
   normalizeShipmentText,
-} from "./ai-adapter.mjs";
+} from "./ai-adapter.mjs?v=20260615-2";
 import { buildCopilotReport } from "./copilot.mjs";
-import { carriers, samplePodTexts, sampleRawMessages, urgencyLabels, vehicleLabels } from "./data.mjs";
+import { carriers, urgencyLabels, vehicleLabels } from "./data.mjs";
 import { parseProofOfDelivery, reconcileProofWithRequest } from "./document-parser.mjs";
 import { buildEvaluationSummary } from "./evaluation.mjs";
 import { buildShipmentRequest } from "./intake-parser.mjs";
@@ -59,7 +58,7 @@ const state = {
 };
 
 const dom = {};
-const emptyPodPreviewText = "Aucun fichier image charge. La version pilote reste demonstrable sans OCR image.";
+const emptyPodPreviewText = "Aucune image chargee. Vous pouvez aussi coller le texte du bon de livraison.";
 
 function queryDom() {
   dom.homeScreen = document.getElementById("home-screen");
@@ -120,20 +119,6 @@ function refreshCopilotReport() {
   };
 }
 
-function runtimeLabel(runtime) {
-  if (!runtime) {
-    return AI_RUNTIME_MODE === "offline-first" ? "mode local" : AI_RUNTIME_MODE;
-  }
-
-  const mode = runtime.mode === "offline-first" ? "mode local" : runtime.mode;
-
-  if (runtime.model) {
-    return `${mode} (${runtime.provider}:${runtime.model})`;
-  }
-
-  return `${mode} (${runtime.provider})`;
-}
-
 function escapeHtml(value = "") {
   return String(value)
     .replaceAll("&", "&amp;")
@@ -158,7 +143,7 @@ function paintCopilotReport(report) {
 
   setBanner(
     dom.copilotStatus,
-    `Copilote IA ${report.provider}. Score de confiance operationnelle: ${report.risk.score}/100 - ${report.risk.label}.`,
+    `Copilote IA. Score de confiance operationnelle: ${report.risk.score}/100 - ${report.risk.label}.`,
     report.risk.tone
   );
 
@@ -306,7 +291,7 @@ function setSupportVisible(isVisible, shouldScroll = false) {
   dom.supportSection.hidden = !isVisible;
 
   if (dom.toggleSupport) {
-    dom.toggleSupport.textContent = isVisible ? "Masquer le support technique" : "Voir le support technique";
+    dom.toggleSupport.textContent = isVisible ? "Masquer les donnees operations" : "Voir les donnees operations";
   }
 
   if (isVisible && shouldScroll) {
@@ -396,12 +381,11 @@ function currentFlowAction() {
 
   if (state.flowStep === "pod") {
     if (!state.proofDraft) {
-      const hasProofText = Boolean(dom.ocrText.value.trim());
       return {
-        label: hasProofText ? "Analyser la preuve" : "Utiliser preuve conforme",
-        disabled: false,
+        label: "Analyser la preuve",
+        disabled: !dom.ocrText.value.trim(),
         run: async () => {
-          await analyzeProofText(hasProofText ? dom.ocrText.value : samplePodTexts.conform);
+          await analyzeProofText(dom.ocrText.value);
           if (state.proofDraft) {
             setFlowStep("summary", { force: true });
           }
@@ -516,6 +500,11 @@ function renderAlerts(node, alerts, emptyText) {
 function renderMissingFields(draft) {
   dom.missingFields.innerHTML = "";
 
+  if (!draft) {
+    dom.missingFields.innerHTML = `<span class="chip">En attente d'analyse</span>`;
+    return;
+  }
+
   if (!draft?.missingFields?.length) {
     dom.missingFields.innerHTML = `<span class="chip">Aucun champ critique manquant</span>`;
     return;
@@ -572,7 +561,7 @@ function renderIntakeDraft() {
 
   setBanner(
     dom.intakeOverview,
-    `Mode IA: ${runtimeLabel(state.intakeRuntime)}. Champs detectes: ${7 - draft.missingFields.length}/7. Champs critiques manquants: ${draft.missingFields.length}.`,
+    `Analyse terminee. Champs reconnus: ${7 - draft.missingFields.length}/7. Champs critiques manquants: ${draft.missingFields.length}.`,
     tone
   );
   renderAlerts(dom.intakeAlerts, draft.alerts, "Aucune alerte sur le texte brut.");
@@ -634,8 +623,8 @@ function renderDecisionEngine() {
     ? `${Math.round(selectedMatch.estimatedCarbonSaving)} kg CO2e`
     : "-";
   dom.carbonNote.textContent = selectedMatch?.carrier.returnAdvantage
-    ? "Hypothese: le transport retenu exploite un retour compatible."
-    : "Hypothese conservative sans retour compatible etabli.";
+    ? "Estimation basee sur un retour compatible."
+    : "Estimation sans retour compatible confirme.";
 
   dom.selectedCarrierName.textContent = selectedCarrier?.company ?? "Aucune option retenue";
   dom.selectedCarrierNote.textContent = selectedMatch
@@ -751,7 +740,7 @@ function renderProofDraft() {
 
   setBanner(
     dom.podStatus,
-    `Document analyse via ${runtimeLabel(state.documentRuntime)}. Champs critiques detectes: ${Object.values(
+    `Document analyse. Champs critiques detectes: ${Object.values(
       state.proofDraft.confidenceByField
     ).filter((value) => value >= 0.8).length}.`,
     "success"
@@ -831,7 +820,7 @@ function renderEvaluationEvidence() {
     .map(
       (item) => `
         <article class="kpi-card">
-          <span class="metric-label">Preuve demo</span>
+          <span class="metric-label">Indicateur</span>
           <strong>${item}</strong>
         </article>
       `
@@ -921,7 +910,7 @@ function clearValidatedWorkflow() {
 
 function prepareFreshGuidedFlow() {
   state.intakeAnalysisToken += 1;
-  state.rawShipmentText = sampleRawMessages.complete;
+  state.rawShipmentText = "";
   state.intakeDraft = null;
   state.intakeRuntime = null;
   dom.rawShipmentText.value = state.rawShipmentText;
@@ -1047,16 +1036,19 @@ function restoreState() {
   return { ...saved };
 }
 
-async function loadInitialScenario() {
+async function restoreSavedDraft() {
   const saved = restoreState();
   if (!saved) {
-    await analyzeRawMessage(sampleRawMessages.complete);
-    validateStructuredRequest();
-    await analyzeProofText(samplePodTexts.conform);
-    return;
+    setBanner(dom.validationStatus, "Aucun brouillon disponible.", "muted");
+    return false;
   }
 
-  await analyzeRawMessage(saved.rawShipmentText || sampleRawMessages.complete);
+  if (!saved.rawShipmentText) {
+    setBanner(dom.validationStatus, "Aucun brouillon disponible.", "muted");
+    return false;
+  }
+
+  await analyzeRawMessage(saved.rawShipmentText);
   if (saved.manualShipmentValues) {
     writeStructuredForm(saved.manualShipmentValues);
     updateFieldBadges();
@@ -1068,29 +1060,21 @@ async function loadInitialScenario() {
 
   if (saved.podRawText) {
     await analyzeProofText(saved.podRawText);
-  } else {
-    await analyzeProofText(samplePodTexts.conform);
   }
-}
 
-async function runDefenseDemoScenario() {
-  await analyzeRawMessage(sampleRawMessages.complete);
-  validateStructuredRequest();
-  await analyzeProofText(samplePodTexts.conform);
-  setFlowStep("summary", { force: true });
+  return true;
 }
 
 async function handleFilePreview(event) {
   const [file] = event.target.files ?? [];
 
   if (!file) {
-    dom.podPreview.textContent =
-      "Aucun fichier image charge. La version pilote reste demonstrable sans OCR image.";
+    dom.podPreview.textContent = emptyPodPreviewText;
     return;
   }
 
   if (!file.type.startsWith("image/")) {
-    dom.podPreview.textContent = `Fichier charge: ${file.name}. Ajoutez un texte OCR brut pour une vraie extraction.`;
+    dom.podPreview.textContent = `Fichier charge: ${file.name}. Collez le texte du bon de livraison pour continuer.`;
     return;
   }
 
@@ -1098,7 +1082,7 @@ async function handleFilePreview(event) {
   reader.onload = () => {
     dom.podPreview.innerHTML = `
       <img src="${reader.result}" alt="Apercu de la preuve de livraison" />
-      <p>OCR local en cours sur ${escapeHtml(file.name)}...</p>
+      <p>Lecture du document en cours sur ${escapeHtml(file.name)}...</p>
     `;
   };
   reader.readAsDataURL(file);
@@ -1114,7 +1098,7 @@ async function handleFilePreview(event) {
   }
 
   dom.podPreview.innerHTML = `
-    <span>OCR local ${escapeHtml(runtime.provider)} termine pour ${escapeHtml(file.name)}.</span>
+    <span>Lecture terminee pour ${escapeHtml(file.name)}.</span>
   `;
   await analyzeProofText(text);
 }
@@ -1124,10 +1108,6 @@ function bindEvents() {
     state.maxFlowIndex = 0;
     prepareFreshGuidedFlow();
     setFlowStep("intake", { force: true });
-  });
-
-  document.getElementById("home-demo-flow").addEventListener("click", () => {
-    runDefenseDemoScenario();
   });
 
   document.getElementById("flow-home").addEventListener("click", () => {
@@ -1143,31 +1123,17 @@ function bindEvents() {
     });
   });
 
-  dom.toggleSupport.addEventListener("click", () => {
-    setSupportVisible(dom.supportSection.hidden, true);
-  });
+  if (dom.toggleSupport) {
+    dom.toggleSupport.addEventListener("click", () => {
+      setSupportVisible(dom.supportSection.hidden, true);
+    });
+  }
 
   dom.rawShipmentText.addEventListener("input", renderFlow);
   dom.ocrText.addEventListener("input", renderFlow);
 
   document.getElementById("analyze-raw-message").addEventListener("click", () => {
     analyzeRawMessage(dom.rawShipmentText.value);
-  });
-
-  document.getElementById("sample-complete-message").addEventListener("click", () => {
-    analyzeRawMessage(sampleRawMessages.complete);
-  });
-
-  document.getElementById("sample-defense-demo").addEventListener("click", () => {
-    runDefenseDemoScenario();
-  });
-
-  document.getElementById("sample-incomplete-message").addEventListener("click", () => {
-    analyzeRawMessage(sampleRawMessages.incomplete);
-  });
-
-  document.getElementById("sample-ambiguous-message").addEventListener("click", () => {
-    analyzeRawMessage(sampleRawMessages.ambiguous);
   });
 
   dom.structuredForm.addEventListener("submit", (event) => {
@@ -1181,19 +1147,11 @@ function bindEvents() {
   });
 
   document.getElementById("restore-saved-state").addEventListener("click", () => {
-    loadInitialScenario();
+    restoreSavedDraft();
   });
 
   document.getElementById("parse-pod").addEventListener("click", () => {
     analyzeProofText(dom.ocrText.value);
-  });
-
-  document.getElementById("sample-pod-conform").addEventListener("click", () => {
-    analyzeProofText(samplePodTexts.conform);
-  });
-
-  document.getElementById("sample-pod-mismatch").addEventListener("click", () => {
-    analyzeProofText(samplePodTexts.mismatch);
   });
 
   dom.podFileInput.addEventListener("change", handleFilePreview);
@@ -1222,7 +1180,6 @@ export async function bootstrapApp() {
   renderCarrierTable();
   renderEvaluationEvidence();
   bindEvents();
-  await loadInitialScenario();
   renderIntakeDraft();
   renderDecisionEngine();
   renderProofDraft();
