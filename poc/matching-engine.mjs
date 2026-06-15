@@ -75,7 +75,8 @@ function analyzeCarrier(request, carrier) {
   const availabilityScore = Math.max(2, Math.round(carrier.availabilityRank * 0.8));
   breakdown.push({ label: "Disponibilite relative", value: availabilityScore });
 
-  const score = breakdown.reduce((sum, item) => sum + item.value, 0);
+  const rawScore = breakdown.reduce((sum, item) => sum + item.value, 0);
+  const score = Math.min(100, rawScore);
   const price = estimatePrice(request);
   const priceMultiplier = carrier.returnAdvantage ? 0.95 : 1.03;
   const estimatedPrice = price.base * priceMultiplier;
@@ -85,6 +86,7 @@ function analyzeCarrier(request, carrier) {
     carrierId: carrier.id,
     carrier,
     score,
+    rawScore,
     scoreBreakdown: breakdown,
     reasons: breakdown.map((item) => `${item.label} +${item.value}`),
     blockers,
@@ -99,7 +101,7 @@ export function analyzeShipmentRequest(request) {
   const analyzed = carriers.map((carrier) => analyzeCarrier(request, carrier));
   const compatibleMatches = analyzed
     .filter((match) => match.compatible)
-    .sort((left, right) => right.score - left.score);
+    .sort((left, right) => right.rawScore - left.rawScore);
   const excludedMatches = analyzed.filter((match) => !match.compatible);
   const price = estimatePrice(request);
 

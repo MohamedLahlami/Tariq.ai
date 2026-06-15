@@ -3,6 +3,7 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="theme-color" content="#0d1b2a" />
     <title>Tariq.ai - Assistant d'exploitation IA</title>
     <link
       rel="icon"
@@ -11,22 +12,19 @@
     <link rel="stylesheet" href="./styles.css" />
   </head>
   <body>
-    <div class="background-orb background-orb-one"></div>
-    <div class="background-orb background-orb-two"></div>
-
-    <header class="hero">
+    <header id="home-screen" class="hero home-screen">
       <div class="brand-row">
         <span class="brand-mark">Tariq.ai</span>
-  
+        <span class="brand-pill">IA logistique</span>
       </div>
 
       <div class="hero-copy">
         <p class="eyebrow">Assistant d'exploitation logistique</p>
         <h1>Comprendre une demande brute, recommander un transporteur et controler la livraison.</h1>
         <p class="hero-text">
-          Cette version du POC montre une boucle complete:
+          Cette version pilote montre une boucle complete:
           message libre, extraction structuree, validation humaine, matching explicable
-          et reconciliation d'une preuve de livraison, avec LLM optionnel et fallback local.
+          et reconciliation d'une preuve de livraison, avec LLM optionnel et mode local securise.
         </p>
       </div>
 
@@ -44,12 +42,53 @@
           <strong class="metric-value">Casablanca <-> Agadir</strong>
         </article>
       </div>
+
+      <div class="home-actions">
+        <button class="primary-button" id="start-flow" type="button">
+          Demarrer la qualification
+        </button>
+        <button class="secondary-button" id="home-demo-flow" type="button">
+          Lancer le scenario guide
+        </button>
+      </div>
     </header>
 
-    <section class="panel panel-wide copilot-panel">
+    <section id="flow-shell" class="flow-shell" aria-label="Parcours operationnel" hidden>
+      <div class="flow-topbar">
+        <div>
+          <span class="brand-mark">Tariq.ai</span>
+          <span class="flow-caption">Parcours operateur</span>
+        </div>
+        <button class="ghost-button" id="flow-home" type="button">Accueil</button>
+      </div>
+
+      <nav class="flow-stepper" aria-label="Etapes du parcours">
+        <button type="button" data-flow-target="intake">
+          <span>01</span>
+          Demande
+        </button>
+        <button type="button" data-flow-target="validation">
+          <span>02</span>
+          Validation
+        </button>
+        <button type="button" data-flow-target="decision">
+          <span>03</span>
+          Decision
+        </button>
+        <button type="button" data-flow-target="pod">
+          <span>04</span>
+          Preuve
+        </button>
+        <button type="button" data-flow-target="summary">
+          <span>05</span>
+          Synthese
+        </button>
+      </nav>
+
+    <section id="copilot-section" class="panel panel-wide copilot-panel flow-page" data-flow-step="summary">
       <div class="panel-heading">
-        <p class="panel-kicker">Copilote IA</p>
-        <h2>Qualification, risque et message client</h2>
+        <p class="panel-kicker">05</p>
+        <h2>Synthese copilote</h2>
       </div>
 
       <div id="copilot-status" class="status-banner muted-banner"></div>
@@ -84,13 +123,19 @@
       </div>
 
       <div class="subsection">
-        <h3>Preuves mesurables du POC</h3>
+        <h3>Preuves mesurables</h3>
         <div id="copilot-proof" class="chip-row"></div>
+      </div>
+
+      <div class="actions summary-actions">
+        <button class="secondary-button" id="toggle-support" type="button">
+          Voir le support technique
+        </button>
       </div>
     </section>
 
-    <main class="workflow-grid">
-      <section class="panel">
+    <main class="workflow-grid flow-pages">
+      <section id="intake-section" class="panel flow-page" data-flow-step="intake">
         <div class="panel-heading">
           <p class="panel-kicker">01</p>
           <h2>Demande brute</h2>
@@ -120,13 +165,19 @@
           <button class="secondary-button" id="sample-defense-demo" type="button">
             Scenario demo complet
           </button>
+        </div>
+
+        <details class="case-drawer">
+          <summary>Cas de test</summary>
+          <div class="actions compact-actions">
           <button class="secondary-button" id="sample-incomplete-message" type="button">
             Message incomplet
           </button>
           <button class="secondary-button" id="sample-ambiguous-message" type="button">
             Message ambigu
           </button>
-        </div>
+          </div>
+        </details>
 
         <div id="intake-overview" class="status-banner muted-banner"></div>
         <div id="intake-alerts" class="alert-stack"></div>
@@ -137,7 +188,7 @@
         </div>
       </section>
 
-      <section class="panel">
+      <section id="structured-section" class="panel flow-page" data-flow-step="validation">
         <div class="panel-heading">
           <p class="panel-kicker">02</p>
           <h2>Demande structuree</h2>
@@ -231,7 +282,7 @@
         <div id="validation-status" class="status-banner muted-banner"></div>
       </section>
 
-      <section class="panel">
+      <section id="decision-section" class="panel flow-page" data-flow-step="decision">
         <div class="panel-heading">
           <p class="panel-kicker">03</p>
           <h2>Decision engine</h2>
@@ -266,18 +317,22 @@
           <div id="match-list" class="match-list"></div>
         </div>
 
-        <div class="subsection">
-          <h3>Candidats exclus</h3>
-          <div id="excluded-list" class="excluded-list"></div>
-        </div>
+        <details class="case-drawer flow-detail">
+          <summary>Candidats exclus</summary>
+          <div class="subsection">
+            <div id="excluded-list" class="excluded-list"></div>
+          </div>
+        </details>
 
-        <div class="subsection">
-          <h3>Journal de decision</h3>
-          <ul id="decision-log" class="decision-list"></ul>
-        </div>
+        <details class="case-drawer flow-detail">
+          <summary>Journal de decision</summary>
+          <div class="subsection">
+            <ul id="decision-log" class="decision-list"></ul>
+          </div>
+        </details>
       </section>
 
-      <section class="panel">
+      <section id="pod-section" class="panel flow-page" data-flow-step="pod">
         <div class="panel-heading">
           <p class="panel-kicker">04</p>
           <h2>Preuve de livraison</h2>
@@ -294,7 +349,7 @@
         </label>
 
         <div id="pod-preview" class="pod-preview">
-          Aucun fichier image charge. Le POC reste demonstrable sans OCR image.
+          Aucun fichier image charge. La version pilote reste demonstrable sans OCR image.
         </div>
 
         <label class="field-block">
@@ -313,10 +368,16 @@
           <button class="secondary-button" id="sample-pod-conform" type="button">
             Exemple conforme
           </button>
+        </div>
+
+        <details class="case-drawer">
+          <summary>Cas documentaire</summary>
+          <div class="actions compact-actions">
           <button class="secondary-button" id="sample-pod-mismatch" type="button">
             Exemple incoherent
           </button>
-        </div>
+          </div>
+        </details>
 
         <div id="pod-status" class="status-banner muted-banner"></div>
 
@@ -333,7 +394,14 @@
       </section>
     </main>
 
-    <section class="panel panel-wide">
+      <div class="flow-controls" aria-label="Navigation du parcours">
+        <button class="secondary-button" id="flow-back" type="button">Retour</button>
+        <div id="flow-status" class="flow-status"></div>
+        <button class="primary-button" id="flow-next" type="button">Continuer</button>
+      </div>
+    </section>
+
+    <section id="support-section" class="panel panel-wide support-panel" hidden>
       <div class="panel-heading">
         <p class="panel-kicker">Support</p>
         <h2>Flotte de demonstration</h2>
@@ -378,7 +446,7 @@
     </section>
 
     <footer class="footer-note">
-      POC hybride. L'IA reelle est active si le serveur Node dispose d'une cle API; le fallback local garde la demo stable.
+      Version pilote hybride. L'IA reelle est active si le serveur Node dispose d'une cle API; le mode local garde la demo stable.
     </footer>
 
     <script src="./app.js"></script>

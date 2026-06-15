@@ -200,7 +200,7 @@ function buildAiPosture() {
   return [
     {
       label: "Mode actuel",
-      value: "Fallback offline-first",
+      value: "Mode local securise",
       note: "Regles locales, lexiques metier, scoring et synthese locale garantissent une demo stable sans cle API.",
     },
     {

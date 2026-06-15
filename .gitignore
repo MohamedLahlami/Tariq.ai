@@ -2,9 +2,12 @@
 Thumbs.db
 *.log
 *.tmp
+.npm-cache/
 .tariqai-ocr-*
 followup.md
 .env
 .env.local
 .env.*.local
 memory.md
+/outputs
+presentation-demo/tariq-ai-video-transcript.md

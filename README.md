@@ -48,21 +48,11 @@ La version actuelle peut utiliser un vrai modele LLM pour l'extraction de demand
 | Chemin | Role |
 | --- | --- |
 | `README.md` | point d'entree GitHub et guide de lancement |
-| `PLAN.md` | plan de realisation et scope POC |
-| `tariqai.md` | brouillon initial du concept marketplace |
-| `followup.md` | note de synthese jury et suivi interne |
-| `docs/01_positionnement-produit.md` | positionnement produit |
-| `docs/02_faisabilite-technique-et-ia.md` | faisabilite et strategie IA |
-| `docs/03_business-plan.md` | business plan |
-| `docs/04_creation-societe-maroc.md` | simulation creation de societe |
-| `docs/05_conformite-cndp.md` | donnees personnelles et CNDP |
-| `docs/06_cahier-des-charges-poc.md` | cahier des charges du prototype |
-| `docs/07_procedures-operatoires.md` | procedures operations |
-| `docs/08_rapport-projet.md` | rapport de projet |
-| `docs/09_pitch-investisseur.md` | support de pitch investisseur et video |
-| `docs/SOURCES.md` | sources de reference |
-| `docs/modeles/` | statuts, CGU, confidentialite, registre, matrice RACI |
+| `BP_Tariq.ai.pdf` | dossier business principal : marche, produit, strategie, concurrence, juridique, CNDP, previsionnel financier et sources |
+| `presentation-demo/tariq-ai-presentation.pptx` | support de presentation pour la video de pitch et la demonstration |
 | `poc/` | prototype web, adaptateurs IA et serveur demo optionnel |
+| `automation/` | scripts experimentaux d'automatisation autour du workflow demo |
+| `docs/` | notes de travail historiques ayant servi a construire le business plan; le document de reference a presenter reste `BP_Tariq.ai.pdf` |
 
 ## Technologies
 
@@ -156,12 +146,12 @@ Les tests couvrent :
 | Livrable | Etat actuel | Lien |
 | --- | --- | --- |
 | Prototype POC | disponible | `poc/` |
-| Business plan | en cours de renforcement | `docs/03_business-plan.md` |
-| Rapport projet | brouillon avance | `docs/08_rapport-projet.md` |
-| Pitch investisseur | disponible comme base | `docs/09_pitch-investisseur.md` |
-| Sources | a maintenir | `docs/SOURCES.md` |
+| Business plan complet | disponible | `BP_Tariq.ai.pdf` |
+| Rapport projet, strategie, finance, juridique et sources | encapsules dans le business plan | `BP_Tariq.ai.pdf` |
+| Pitch/slides | disponible | `presentation-demo/tariq-ai-presentation.pptx` |
 | Video 12 minutes | a produire | lien a ajouter apres depot |
-| Pitch/slides | a produire | lien a ajouter apres depot |
+
+Les fichiers sous `docs/` restent utiles comme notes de travail et historique de construction, mais ils ne doivent pas etre consideres comme les livrables principaux. Pour la lecture finale, utiliser en priorite `BP_Tariq.ai.pdf`, le prototype `poc/` et la presentation PowerPoint.
 
 ## Points forts du POC
 
@@ -183,7 +173,7 @@ Les tests couvrent :
 - Ajouter un mode multi-demandes et historique.
 - Ajouter une vraie base de donnees et une journalisation auditable.
 - Valider les hypotheses business avec des entretiens chargeurs/transporteurs.
-- Renforcer le business plan financier avec des sources et calculs detailles.
+- Continuer a renforcer le business plan PDF avec des sources et calculs detailles lorsque de nouvelles validations terrain sont disponibles.
 
 ## Perspectives produit
 
@@ -191,7 +181,7 @@ Phase suivante recommandee :
 
 1. consolider le POC pour la soutenance,
 2. produire la video investisseur de 12 minutes,
-3. finaliser le business plan selon la trame fournie,
+3. utiliser `BP_Tariq.ai.pdf` comme dossier de reference pour le jury et l'ameliorer avec les retours terrain,
 4. tester le prototype avec 3 a 5 utilisateurs cibles,
 5. ajouter un backend leger uniquement apres validation du workflow.
 
@@ -203,4 +193,4 @@ Phase suivante recommandee :
 - Le matching est une aide a la decision, pas une orchestration temps reel.
 - Le mode LLM depend d'une cle API locale et d'un acces reseau.
 - L'OCR image depend d'un binaire Tesseract local et des donnees `fra+eng`; il reste un confort, pas un prerequis.
-- Les documents juridiques sont des brouillons academiques a valider avant usage reel.
+- Les elements juridiques et CNDP du business plan sont des travaux academiques a valider avant usage reel.

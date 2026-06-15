@@ -180,9 +180,9 @@ function realAiPosture(provider, model) {
       note: "Les champs restent modifiables et la decision transporteur reste controlee par l'operateur.",
     },
     {
-      label: "Fallback demo",
-      value: "Offline-first conserve",
-      note: "Si l'API echoue, le POC revient aux regles locales sans bloquer la soutenance.",
+      label: "Mode local",
+      value: "Continuite assuree",
+      note: "Si l'API echoue, l'application revient aux regles locales sans bloquer le parcours demo.",
     },
   ];
 }
@@ -523,7 +523,7 @@ export function createTariqAiServer() {
 export function startServer(port = defaultPort) {
   const server = createTariqAiServer();
   server.listen(port, "127.0.0.1", () => {
-    console.log(`Tariq.ai POC available at http://127.0.0.1:${port}/poc/`);
+    console.log(`Tariq.ai available at http://127.0.0.1:${port}/poc/`);
     console.log(
       hasOpenAiConfig()
         ? `Real AI mode enabled with ${normalizeProviderName()}:${modelName()}`

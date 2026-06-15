@@ -30,7 +30,17 @@ const FIELD_CONFIG = [
   { field: "cargoDescription", inputId: "structured-cargoDescription", badgeId: "confidence-cargoDescription" },
 ];
 
+const FLOW_STEPS = [
+  { id: "intake", label: "Demande" },
+  { id: "validation", label: "Validation" },
+  { id: "decision", label: "Decision" },
+  { id: "pod", label: "Preuve" },
+  { id: "summary", label: "Synthese" },
+];
+
 const state = {
+  flowStep: "home",
+  maxFlowIndex: 0,
   rawShipmentText: "",
   intakeDraft: null,
   validatedRequest: null,
@@ -49,9 +59,18 @@ const state = {
 };
 
 const dom = {};
-const emptyPodPreviewText = "Aucun fichier image charge. Le POC reste demonstrable sans OCR image.";
+const emptyPodPreviewText = "Aucun fichier image charge. La version pilote reste demonstrable sans OCR image.";
 
 function queryDom() {
+  dom.homeScreen = document.getElementById("home-screen");
+  dom.flowShell = document.getElementById("flow-shell");
+  dom.flowPages = Array.from(document.querySelectorAll("[data-flow-step]"));
+  dom.flowStepButtons = Array.from(document.querySelectorAll("[data-flow-target]"));
+  dom.flowBack = document.getElementById("flow-back");
+  dom.flowNext = document.getElementById("flow-next");
+  dom.flowStatus = document.getElementById("flow-status");
+  dom.supportSection = document.getElementById("support-section");
+  dom.toggleSupport = document.getElementById("toggle-support");
   dom.rawShipmentText = document.getElementById("raw-shipment-text");
   dom.structuredForm = document.getElementById("structured-form");
   dom.intakeOverview = document.getElementById("intake-overview");
@@ -103,14 +122,16 @@ function refreshCopilotReport() {
 
 function runtimeLabel(runtime) {
   if (!runtime) {
-    return AI_RUNTIME_MODE;
+    return AI_RUNTIME_MODE === "offline-first" ? "mode local" : AI_RUNTIME_MODE;
   }
+
+  const mode = runtime.mode === "offline-first" ? "mode local" : runtime.mode;
 
   if (runtime.model) {
-    return `${runtime.mode} (${runtime.provider}:${runtime.model})`;
+    return `${mode} (${runtime.provider}:${runtime.model})`;
   }
 
-  return `${runtime.mode} (${runtime.provider})`;
+  return `${mode} (${runtime.provider})`;
 }
 
 function escapeHtml(value = "") {
@@ -248,6 +269,228 @@ function setBanner(node, text, tone = "muted") {
   );
 }
 
+function flowStepIndex(stepId = state.flowStep) {
+  return FLOW_STEPS.findIndex((step) => step.id === stepId);
+}
+
+function isFlowStepUnlocked(stepId) {
+  const targetIndex = flowStepIndex(stepId);
+  if (targetIndex > state.maxFlowIndex) {
+    return false;
+  }
+
+  if (stepId === "intake") {
+    return true;
+  }
+
+  if (stepId === "validation") {
+    return Boolean(state.intakeDraft);
+  }
+
+  if (stepId === "decision" || stepId === "pod") {
+    return Boolean(state.validatedRequest?.isValid);
+  }
+
+  if (stepId === "summary") {
+    return Boolean(state.proofDraft || state.validatedRequest?.isValid);
+  }
+
+  return false;
+}
+
+function setSupportVisible(isVisible, shouldScroll = false) {
+  if (!dom.supportSection) {
+    return;
+  }
+
+  dom.supportSection.hidden = !isVisible;
+
+  if (dom.toggleSupport) {
+    dom.toggleSupport.textContent = isVisible ? "Masquer le support technique" : "Voir le support technique";
+  }
+
+  if (isVisible && shouldScroll) {
+    dom.supportSection.scrollIntoView({ behavior: "smooth", block: "start" });
+  }
+}
+
+function setFlowStep(stepId, options = {}) {
+  const { force = false, scroll = true } = options;
+
+  if (stepId === "home") {
+    state.flowStep = "home";
+    setSupportVisible(false);
+    renderFlow();
+    if (scroll) {
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    }
+    return true;
+  }
+
+  if (!FLOW_STEPS.some((step) => step.id === stepId)) {
+    return false;
+  }
+
+  const targetIndex = flowStepIndex(stepId);
+  if (force) {
+    state.maxFlowIndex = Math.max(state.maxFlowIndex, targetIndex);
+  }
+
+  if (!force && !isFlowStepUnlocked(stepId)) {
+    renderFlow();
+    return false;
+  }
+
+  state.flowStep = stepId;
+  renderFlow();
+
+  if (scroll) {
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  }
+
+  return true;
+}
+
+function currentFlowAction() {
+  if (state.flowStep === "intake") {
+    if (!state.intakeDraft) {
+      return {
+        label: "Analyser et continuer",
+        disabled: !dom.rawShipmentText.value.trim(),
+        run: async () => {
+          await analyzeRawMessage(dom.rawShipmentText.value);
+          if (state.intakeDraft) {
+            setFlowStep("validation", { force: true });
+          }
+        },
+      };
+    }
+
+    return {
+      label: "Continuer vers validation",
+      disabled: false,
+      run: () => setFlowStep("validation", { force: true }),
+    };
+  }
+
+  if (state.flowStep === "validation") {
+    return {
+      label: state.validatedRequest?.isValid ? "Voir la decision" : "Valider et voir decision",
+      disabled: false,
+      run: () => {
+        validateStructuredRequest();
+        if (state.validatedRequest?.isValid) {
+          setFlowStep("decision", { force: true });
+        }
+      },
+    };
+  }
+
+  if (state.flowStep === "decision") {
+    return {
+      label: "Controler la preuve",
+      disabled: !state.validatedRequest?.isValid,
+      run: () => setFlowStep("pod", { force: true }),
+    };
+  }
+
+  if (state.flowStep === "pod") {
+    if (!state.proofDraft) {
+      const hasProofText = Boolean(dom.ocrText.value.trim());
+      return {
+        label: hasProofText ? "Analyser la preuve" : "Utiliser preuve conforme",
+        disabled: false,
+        run: async () => {
+          await analyzeProofText(hasProofText ? dom.ocrText.value : samplePodTexts.conform);
+          if (state.proofDraft) {
+            setFlowStep("summary", { force: true });
+          }
+        },
+      };
+    }
+
+    return {
+      label: "Voir la synthese",
+      disabled: false,
+      run: () => setFlowStep("summary", { force: true }),
+    };
+  }
+
+  if (state.flowStep === "summary") {
+    return {
+      label: "Retour accueil",
+      disabled: false,
+      run: () => setFlowStep("home"),
+    };
+  }
+
+  return {
+    label: "Continuer",
+    disabled: true,
+    run: () => {},
+  };
+}
+
+function renderFlow() {
+  if (!dom.homeScreen || !dom.flowShell) {
+    return;
+  }
+
+  const isHome = state.flowStep === "home";
+  dom.homeScreen.hidden = !isHome;
+  dom.flowShell.hidden = isHome;
+
+  dom.flowPages.forEach((page) => {
+    page.hidden = isHome || page.dataset.flowStep !== state.flowStep;
+  });
+
+  dom.flowStepButtons.forEach((button) => {
+    const targetStep = button.dataset.flowTarget;
+    const targetIndex = flowStepIndex(targetStep);
+    const currentIndex = flowStepIndex();
+    const isActive = targetStep === state.flowStep;
+    const isComplete = currentIndex > targetIndex;
+
+    button.disabled = !isFlowStepUnlocked(targetStep);
+    button.classList.toggle("is-active", isActive);
+    button.classList.toggle("is-complete", isComplete);
+    button.setAttribute("aria-current", isActive ? "step" : "false");
+  });
+
+  if (isHome) {
+    return;
+  }
+
+  const currentIndex = flowStepIndex();
+  const currentStep = FLOW_STEPS[currentIndex];
+  const action = currentFlowAction();
+
+  dom.flowStatus.textContent = `Etape ${currentIndex + 1}/${FLOW_STEPS.length}: ${currentStep.label}`;
+  dom.flowBack.disabled = currentIndex <= 0;
+  dom.flowNext.textContent = action.label;
+  dom.flowNext.disabled = action.disabled;
+}
+
+async function goToNextFlowStep() {
+  const action = currentFlowAction();
+  if (action.disabled) {
+    return;
+  }
+
+  await action.run();
+  renderFlow();
+}
+
+function goToPreviousFlowStep() {
+  const currentIndex = flowStepIndex();
+  if (currentIndex <= 0) {
+    setFlowStep("home");
+    return;
+  }
+
+  setFlowStep(FLOW_STEPS[currentIndex - 1].id, { force: true });
+}
+
 function renderAlerts(node, alerts, emptyText) {
   node.innerHTML = "";
 
@@ -317,6 +560,7 @@ function renderIntakeDraft() {
     renderAlerts(dom.intakeAlerts, [], "Aucune alerte pour le moment.");
     renderMissingFields(null);
     updateFieldBadges();
+    renderFlow();
     return;
   }
 
@@ -335,6 +579,7 @@ function renderIntakeDraft() {
   renderMissingFields(draft);
   updateFieldBadges();
   renderCopilotReport();
+  renderFlow();
 }
 
 function getSelectedCarrier() {
@@ -362,6 +607,7 @@ function renderDecisionEngine() {
     setBanner(dom.decisionStatus, "Matching en attente: validez une demande structuree.", "muted");
     renderKpis();
     renderCopilotReport();
+    renderFlow();
     return;
   }
 
@@ -419,12 +665,12 @@ function renderDecisionEngine() {
               <p>Prix indicatif: ${formatMoney(match.estimatedPrice)} • gain carbone potentiel: ${Math.round(
                 match.estimatedCarbonSaving
               )} kg CO2e</p>
-              <ul class="breakdown-list">
-                ${match.scoreBreakdown.map((item) => `<li>${item.label}: +${item.value}</li>`).join("")}
-              </ul>
-              <div class="chip-row">
-                ${match.reasons.map((reason) => `<span class="chip">${reason}</span>`).join("")}
-              </div>
+              <details class="match-detail">
+                <summary>Pourquoi cette option</summary>
+                <ul class="breakdown-list">
+                  ${match.scoreBreakdown.map((item) => `<li>${item.label}: +${item.value}</li>`).join("")}
+                </ul>
+              </details>
               <div class="match-actions">
                 ${
                   isSelected
@@ -458,6 +704,7 @@ function renderDecisionEngine() {
   dom.decisionLog.innerHTML = decisionSupport.decisionLog.map((item) => `<li>${item}</li>`).join("");
   renderKpis(selectedMatch);
   renderCopilotReport();
+  renderFlow();
 }
 
 function renderKpis(selectedMatch = null) {
@@ -498,6 +745,7 @@ function renderProofDraft() {
     );
     renderAlerts(dom.reconciliationAlerts, [], "Aucune alerte de reconciliation.");
     renderCopilotReport();
+    renderFlow();
     return;
   }
 
@@ -553,6 +801,7 @@ function renderProofDraft() {
     );
     renderAlerts(dom.reconciliationAlerts, [], "Aucune alerte de reconciliation.");
     renderCopilotReport();
+    renderFlow();
     return;
   }
 
@@ -573,6 +822,7 @@ function renderProofDraft() {
   setBanner(dom.reconciliationStatus, label, tone);
   renderAlerts(dom.reconciliationAlerts, state.reconciliation.alerts, "Aucune incoherence detectee.");
   renderCopilotReport();
+  renderFlow();
 }
 
 function renderEvaluationEvidence() {
@@ -581,7 +831,7 @@ function renderEvaluationEvidence() {
     .map(
       (item) => `
         <article class="kpi-card">
-          <span class="metric-label">Preuve POC</span>
+          <span class="metric-label">Preuve demo</span>
           <strong>${item}</strong>
         </article>
       `
@@ -669,6 +919,20 @@ function clearValidatedWorkflow() {
   setBanner(dom.validationStatus, "Demande non validee. Corrigez les champs puis validez avant le matching.", "muted");
 }
 
+function prepareFreshGuidedFlow() {
+  state.intakeAnalysisToken += 1;
+  state.rawShipmentText = sampleRawMessages.complete;
+  state.intakeDraft = null;
+  state.intakeRuntime = null;
+  dom.rawShipmentText.value = state.rawShipmentText;
+  writeStructuredForm({});
+  clearValidatedWorkflow();
+  renderIntakeDraft();
+  renderDecisionEngine();
+  renderProofDraft();
+  renderFlow();
+}
+
 async function analyzeRawMessage(text) {
   const analysisToken = ++state.intakeAnalysisToken;
   state.rawShipmentText = text.trim();
@@ -699,6 +963,12 @@ async function analyzeRawMessage(text) {
 
   renderIntakeDraft();
   persistDemoState();
+
+  if (state.flowStep === "intake") {
+    setFlowStep("validation", { force: true });
+  } else {
+    renderFlow();
+  }
 }
 
 function validateStructuredRequest() {
@@ -714,6 +984,7 @@ function validateStructuredRequest() {
     );
     renderDecisionEngine();
     persistDemoState();
+    renderFlow();
     return;
   }
 
@@ -732,6 +1003,12 @@ function validateStructuredRequest() {
   refreshReconciliation();
   renderDecisionEngine();
   persistDemoState();
+
+  if (state.flowStep === "validation") {
+    setFlowStep("decision", { force: true });
+  } else {
+    renderFlow();
+  }
 }
 
 async function analyzeProofText(text) {
@@ -744,6 +1021,12 @@ async function analyzeProofText(text) {
   refreshReconciliation();
   renderProofDraft();
   persistDemoState();
+
+  if (state.flowStep === "pod") {
+    setFlowStep("summary", { force: true });
+  } else {
+    renderFlow();
+  }
 }
 
 function refreshReconciliation() {
@@ -794,6 +1077,7 @@ async function runDefenseDemoScenario() {
   await analyzeRawMessage(sampleRawMessages.complete);
   validateStructuredRequest();
   await analyzeProofText(samplePodTexts.conform);
+  setFlowStep("summary", { force: true });
 }
 
 async function handleFilePreview(event) {
@@ -801,7 +1085,7 @@ async function handleFilePreview(event) {
 
   if (!file) {
     dom.podPreview.textContent =
-      "Aucun fichier image charge. Le POC reste demonstrable sans OCR image.";
+      "Aucun fichier image charge. La version pilote reste demonstrable sans OCR image.";
     return;
   }
 
@@ -836,6 +1120,36 @@ async function handleFilePreview(event) {
 }
 
 function bindEvents() {
+  document.getElementById("start-flow").addEventListener("click", () => {
+    state.maxFlowIndex = 0;
+    prepareFreshGuidedFlow();
+    setFlowStep("intake", { force: true });
+  });
+
+  document.getElementById("home-demo-flow").addEventListener("click", () => {
+    runDefenseDemoScenario();
+  });
+
+  document.getElementById("flow-home").addEventListener("click", () => {
+    setFlowStep("home");
+  });
+
+  dom.flowBack.addEventListener("click", goToPreviousFlowStep);
+  dom.flowNext.addEventListener("click", goToNextFlowStep);
+
+  dom.flowStepButtons.forEach((button) => {
+    button.addEventListener("click", () => {
+      setFlowStep(button.dataset.flowTarget);
+    });
+  });
+
+  dom.toggleSupport.addEventListener("click", () => {
+    setSupportVisible(dom.supportSection.hidden, true);
+  });
+
+  dom.rawShipmentText.addEventListener("input", renderFlow);
+  dom.ocrText.addEventListener("input", renderFlow);
+
   document.getElementById("analyze-raw-message").addEventListener("click", () => {
     analyzeRawMessage(dom.rawShipmentText.value);
   });
@@ -895,6 +1209,7 @@ function bindEvents() {
     renderDecisionEngine();
     renderProofDraft();
     persistDemoState();
+    renderFlow();
   });
 }
 
@@ -912,4 +1227,5 @@ export async function bootstrapApp() {
   renderDecisionEngine();
   renderProofDraft();
   renderCopilotReport();
+  renderFlow();
 }
